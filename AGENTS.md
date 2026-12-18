@@ -1,0 +1,41 @@
+# Agent instructions — Baselayer
+
+A minimal, file-based portfolio website tool in vanilla PHP. Users install it by uploading `public/` over FTP.
+Fewer features is the product: a change that adds an option needs a reason a portfolio owner would give.
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `public/` | The folder a user uploads. A release zip is exactly this tree. |
+| `public/index.php` | Front controller. Must stay parseable by old PHP, so it can print the version error. |
+| `public/.htaccess` | HTTPS redirect and the whitelist of files served directly. |
+| `public/app/` | All PHP: `App` (routing, public pages), `Admin`, `Auth`, `Store`, `Images`, `helpers`, `lang`. |
+| `public/app/templates/` | HTML only. Variables arrive through `App::view()` and are declared with `@var`. |
+| `public/themes/*.css` | One file per theme, on the shared HTML of the templates. |
+| `public/data/`, `public/media/` | Written at runtime, git-ignored, never part of a release. |
+| `tests/unit.php` | Pure functions. |
+| `tests/smoke.sh` | End to end over HTTP. `tests/apache.sh` runs it on a real Apache. |
+| `docs/prds/` | The decisions and their reasons. |
+
+## Rules
+
+- No dependency: no Composer, no npm, no JavaScript, no web font, no CDN, no vendored library.
+- PHP 8.3 is the minimum. Use no language feature newer than 8.3; CI runs 8.3 to 8.6.
+- Every PHP file under `public/app/` starts with `defined('BASELAYER') || exit;`.
+- All output goes through `e()`. User text is rendered by `render_text()` or `inline()` only.
+- A link target passes `safe_url()` before it is stored or printed.
+- Every state change is a POST that `Admin::handle()` checks for a CSRF token.
+- Files in `data/` are written through `Store`, which adds the exit guard and writes atomically.
+- An upload is never stored as sent. `Images::store()` re-encodes it and chooses the file name.
+- A new file type served directly needs a rule in `.htaccess` and the same rule in `index.php`.
+- A new interface string goes into both languages in `lang.php`; a unit test compares the keys.
+- A theme is CSS only. A layout need that CSS cannot meet changes the shared templates for all themes.
+- Interface text is German and English. Code, comments and docs are English.
+
+## Checks
+
+- `make check` is the gate: lint, PHPStan level max, unit tests, the smoke test and the docs scan.
+- `make apache` needs root and Apache with mod_php. Run it after any change to `.htaccess` or routing.
+- A security rule gets a check in `tests/smoke.sh`: the request that must fail, and its status.
+- Bump `VERSION` in `public/app/bootstrap.php` and tag `v<version>`; the release workflow builds the zip.

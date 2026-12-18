@@ -1,0 +1,47 @@
+# Baselayer: only stylesheets and processed images are served as files.
+# Every other request, including app/ and data/, goes to index.php.
+Options -Indexes
+AddDefaultCharset utf-8
+AddType image/webp .webp
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # HTTPS only. The X-Forwarded-Proto test covers hosts that end TLS at a proxy.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # BASE is the folder Baselayer lives in; empty in the web root.
+    RewriteCond %{REQUEST_URI}::$1 ^(/.+)/(.*)::\2$
+    RewriteRule ^(.*) - [E=BASE:%1]
+
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^(assets|themes)/[\w-]+\.css$ - [L]
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^media/[\w-]+\.webp$ - [L]
+
+    # END, not L: the rewritten request must not run through these rules again.
+    RewriteRule ^ %{ENV:BASE}/index.php [END]
+</IfModule>
+
+# Without mod_rewrite nothing but index.php may answer.
+<IfModule !mod_rewrite.c>
+    <FilesMatch "^(?!index\.php$)">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    # Image names are random and stylesheet URLs carry ?v=<mtime>, so both may be cached for good.
+    <FilesMatch "\.(css|webp)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/xml text/plain
+</IfModule>

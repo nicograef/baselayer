@@ -1,0 +1,13 @@
+# Content a running Baselayer writes; never part of the code
+/public/data/
+/public/media/
+
+# Tool downloads and build output
+/tmp/
+/dist/
+
+.DS_Store
+.idea/
+.vscode/
+*.log
+.claude/settings.local.json

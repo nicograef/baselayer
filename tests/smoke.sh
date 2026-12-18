@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# smoke.sh – end-to-end test over HTTP: setup, login, upload, edit, public pages, headers
+#
+# Usage:
+#   VERBOSE=1 bash tests/smoke.sh                      # also prints every passing check
+#   bash tests/smoke.sh                                # boots PHP's built-in server on a copy of public/
+#   BASE_URL=http://localhost:8081 DOCROOT=/var/www/html bash tests/smoke.sh   # tests a running Apache
+#
+# With BASE_URL set, DOCROOT names the served folder, so the test can read the setup code
+# and check the files Baselayer writes. The .htaccess checks run only against Apache.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK="$(mktemp -d)"
+JAR="$WORK/cookies"
+BODY="$WORK/body"
+HEAD="$WORK/head"
+SERVER_PID=""
+FAILED=0
+APACHE=0
+
+cleanup() {
+  [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
+  rm -rf "${WORK:?}"
+}
+trap cleanup EXIT
+
+if [[ -n "${BASE_URL:-}" ]]; then
+  APACHE=1
+  DOCROOT="${DOCROOT:?DOCROOT names the folder BASE_URL serves}"
+else
+  # Only what a release ships: a local data/ or media/ must not leak into the test.
+  DOCROOT="$WORK/site"
+  mkdir "$DOCROOT"
+  cp -r "$ROOT"/public/{index.php,.htaccess,.user.ini,app,assets,themes} "$DOCROOT/"
+  PORT="${SMOKE_PORT:-8097}"
+  BASE_URL="http://127.0.0.1:$PORT"
+  php -S "127.0.0.1:$PORT" -t "$DOCROOT" "$DOCROOT/index.php" >"$WORK/server.log" 2>&1 &
+  SERVER_PID=$!
+  for _ in $(seq 1 50); do
+    curl -s -o /dev/null "$BASE_URL/" && break
+    sleep 0.1
+  done
+fi
+
+# Folder Baselayer is installed in: the path part of BASE_URL, empty in the web root.
+PREFIX="$(printf '%s' "$BASE_URL" | sed -E 's|^https?://[^/]+||')"
+
+ok() { [[ -z "${VERBOSE:-}" ]] || printf 'PASS: %s\n' "$1"; }
+fail() {
+  printf 'FAIL: %s\n' "$1"
+  FAILED=1
+}
+
+# req <METHOD> <path> [curl args…] – prints the status; body and headers land in $BODY and $HEAD.
+req() {
+  local method="$1" path="$2"
+  shift 2
+  curl -s -o "$BODY" -D "$HEAD" -w '%{http_code}' -b "$JAR" -c "$JAR" -X "$method" "$@" "$BASE_URL$path" || echo 000
+}
+status() {
+  local name="$1" want="$2" got="$3"
+  if [[ "$got" == "$want" ]]; then ok "$name"; else fail "$name (status $got, want $want)"; fi
+}
+has() { if grep -qF -- "$2" "$BODY"; then ok "$1"; else fail "$1 (body lacks: $2)"; fi; }
+lacks() { if grep -qF -- "$2" "$BODY"; then fail "$1 (body has: $2)"; else ok "$1"; fi; }
+header() { if grep -qiF -- "$2" "$HEAD"; then ok "$1"; else fail "$1 (headers lack: $2)"; fi; }
+csrf() { grep -o 'name="csrf" value="[a-f0-9]*"' "$BODY" | head -1 | cut -d'"' -f4; }
+
+PASSWORD='correct horse battery staple'
+
+# ── Fresh install ──
+status "fresh home answers" 200 "$(req GET /)"
+has "fresh home links to the admin" '/admin'
+header "CSP forbids everything but own images and styles" "Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+header "nosniff is set" 'X-Content-Type-Options: nosniff'
+if grep -qi '^set-cookie' "$HEAD"; then fail "the public site sets no cookie"; else ok "the public site sets no cookie"; fi
+status "unknown address is a 404" 404 "$(req GET /nope)"
+status "stylesheet is served" 200 "$(req GET /themes/paper.css)"
+
+# ── Nothing but stylesheets and images is served as a file ──
+for path in /app/bootstrap.php /app/Store.php /app/templates/layout.php /.htaccess /.user.ini /index.php; do
+  req GET "$path" >/dev/null
+  if grep -q 'namespace Baselayer\|RewriteEngine\|upload_max' "$BODY"; then fail "$path is not served"; else ok "$path is not served"; fi
+done
+
+# ── Setup needs the code from data/ ──
+status "admin shows the setup form" 200 "$(req GET /admin)"
+has "setup form asks for the code" 'name="code"'
+lacks "signed-out pages show no admin menu" 'admin/logout'
+header "admin is not cached" 'Cache-Control: no-store'
+TOKEN="$(csrf)"
+status "setup without the code is refused" 422 "$(req POST /admin/setup -d "csrf=$TOKEN" -d 'code=AAAA-AAAA-AAAA' --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
+CODE="$(grep -oE '^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$' "$DOCROOT/data/setup-code.php")"
+status "setup with a short password is refused" 422 "$(req POST /admin/setup -d "csrf=$TOKEN" -d "code=$CODE" -d 'password=short' -d 'repeat=short')"
+status "setup without a CSRF token is refused" 403 "$(req POST /admin/setup -d "code=$CODE" --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
+status "setup with code and password succeeds" 303 "$(req POST /admin/setup -d "csrf=$TOKEN" -d "code=$CODE" --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
+if [[ -e "$DOCROOT/data/setup-code.php" ]]; then fail "setup code is deleted after use"; else ok "setup code is deleted after use"; fi
+if head -1 "$DOCROOT/data/auth.php" | grep -qF '<?php exit; ?>'; then ok "auth file starts with the exit guard"; else fail "auth file starts with the exit guard"; fi
+if grep -qF "$PASSWORD" "$DOCROOT/data/auth.php"; then fail "password is stored hashed"; else ok "password is stored hashed"; fi
+header "session cookie is HttpOnly and SameSite=Strict" 'HttpOnly; SameSite=Strict'
+
+# ── Data files are not readable over HTTP ──
+for path in /data/auth.php /data/site.php /data/; do
+  req GET "$path" >/dev/null
+  if grep -q 'hash\|argon\|\$2y' "$BODY"; then fail "$path is not served"; else ok "$path is not served"; fi
+done
+
+# ── Settings ──
+status "settings page opens" 200 "$(req GET /admin/settings)"
+TOKEN="$(csrf)"
+status "settings save" 303 "$(req POST /admin/settings -d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode $'intro=Hello & welcome.\n\nSecond paragraph.' -d 'theme=gallery' -d 'lang=en')"
+status "unknown theme is ignored" 303 "$(req POST /admin/settings -d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode 'intro=Hello & welcome.' -d 'theme=../../etc/passwd' -d 'lang=en')"
+req GET / >/dev/null
+has "title is escaped" 'Ada &lt;Lovelace&gt;'
+has "chosen theme is linked" '/themes/gallery.css'
+has "language applies" '<html lang="en">'
+
+# ── Entry with an image ──
+php -r '
+  $im = imagecreatetruecolor(2400, 1600);
+  imagefilledrectangle($im, 0, 0, 2400, 1600, imagecolorallocate($im, 200, 80, 40));
+  imagefilledellipse($im, 1200, 800, 900, 900, imagecolorallocate($im, 250, 240, 220));
+  imagejpeg($im, $argv[1], 90);
+' "$WORK/photo.jpg"
+printf '<?php echo "owned"; ?>' >"$WORK/shell.jpg"
+
+status "entry form opens" 200 "$(req GET /admin/entries/new)"
+status "entry without a title is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=')"
+status "a PHP file named .jpg is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
+status "a javascript: link is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F 'link=javascript:alert(1)')"
+status "entry with image saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work' -F 'summary=A <b>short</b> line.' -F $'text=# Heading\n\nBody with https://example.org/x.' -F 'link=example.org/story' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
+status "second entry saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work')"
+status "page saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F 'title=Imprint' -F 'slug=impressum' -F 'footer=1' -F 'text=Responsible: Ada')"
+
+FILES="$(find "$DOCROOT/media" -name '*.webp' | wc -l | tr -d ' ')"
+if [[ "$FILES" == 3 ]]; then ok "upload became three WebP sizes"; else fail "upload became three WebP sizes (found $FILES)"; fi
+if find "$DOCROOT/media" -type f ! -name '*.webp' | grep -q .; then fail "media holds only WebP files"; else ok "media holds only WebP files"; fi
+if php -r 'foreach (glob($argv[1] . "/*-1920.webp") as $f) { $i = getimagesize($f); exit($i[0] === 1920 && $i[1] === 1280 && $i[2] === IMAGETYPE_WEBP ? 0 : 1); } exit(1);' "$DOCROOT/media"; then
+  ok "largest size is 1920x1280 WebP"
+else
+  fail "largest size is 1920x1280 WebP"
+fi
+
+status "home lists the entries" 200 "$(req GET /)"
+has "entry title shows" 'First Work'
+has "summary is escaped" 'A &lt;b&gt;short&lt;/b&gt; line.'
+has "image has a srcset" '-480.webp 480w'
+has "footer links the page" '/impressum'
+IMAGE="$(grep -o '/media/[a-f0-9]*-480\.webp' "$BODY" | head -1)"
+status "image is served" 200 "$(req GET "$IMAGE")"
+header "image is served as WebP" 'image/webp'
+
+status "entry page opens" 200 "$(req GET /first-work)"
+has "text heading renders" '<h2>Heading</h2>'
+has "bare address became a link" '<a href="https://example.org/x" rel="noopener">example.org/x</a>'
+has "link got https and shows its host" '<a href="https://example.org/story" rel="noopener">example.org</a>'
+status "old WordPress form with a trailing slash opens" 200 "$(req GET /first-work/)"
+status "same title got a numbered address" 200 "$(req GET /first-work-2)"
+status "page opens" 200 "$(req GET /impressum)"
+status "sitemap answers" 200 "$(req GET /sitemap.xml)"
+has "sitemap lists the entry" '/first-work</loc>'
+status "robots.txt answers" 200 "$(req GET /robots.txt)"
+has "robots.txt keeps crawlers out of the admin" "Disallow: $PREFIX/admin"
+status "POST to the public site is refused" 405 "$(req POST /first-work)"
+
+# ── Reorder, delete ──
+req GET /admin >/dev/null
+ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 2p | cut -d/ -f3)"
+status "move up" 303 "$(req POST /admin/move -d "csrf=$TOKEN" -d "id=$ID" -d 'to=up')"
+req GET /admin >/dev/null
+if [[ "$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3)" == "$ID" ]]; then ok "moved entry leads"; else fail "moved entry leads"; fi
+status "wrong CSRF token is refused" 403 "$(req POST /admin/delete -d 'csrf=0000' -d "id=$ID")"
+status "cross-site POST is refused" 403 "$(req POST /admin/delete -H 'Sec-Fetch-Site: cross-site' -d "csrf=$TOKEN" -d "id=$ID")"
+status "delete" 303 "$(req POST /admin/delete -d "csrf=$TOKEN" -d "id=$ID")"
+if find "$DOCROOT/media" -name '*.webp' | grep -q .; then fail "deleting an entry deletes its images"; else ok "deleting an entry deletes its images"; fi
+status "deleted entry is gone" 404 "$(req GET /first-work)"
+if [[ -s "$DOCROOT/data/site.bak.php" ]]; then ok "previous version is kept"; else fail "previous version is kept"; fi
+
+# ── Logout, throttle ──
+status "logout" 303 "$(req POST /admin/logout -d "csrf=$TOKEN")"
+status "admin asks for the password again" 200 "$(req GET /admin/settings)"
+has "login form shows" 'autocomplete="current-password"'
+TOKEN="$(csrf)"
+for _ in 1 2 3 4 5; do
+  LAST="$(req POST /admin/login -d "csrf=$TOKEN" -d 'password=wrong wrong wrong')"
+done
+status "wrong password is refused" 401 "$LAST"
+status "sixth attempt is locked out, even with the right password" 429 "$(req POST /admin/login -d "csrf=$TOKEN" --data-urlencode "password=$PASSWORD")"
+rm -f "$DOCROOT/data/throttle.php"
+status "login works once the lock is gone" 303 "$(req POST /admin/login -d "csrf=$TOKEN" --data-urlencode "password=$PASSWORD")"
+status "dashboard opens after login" 200 "$(req GET /admin)"
+has "dashboard lists the remaining entry" 'First Work'
+
+# ── Apache only: the .htaccess rules ──
+if [[ "$APACHE" == 1 ]]; then
+  printf 'secret' >"$DOCROOT/notes.txt"
+  printf '<?php echo "owned"; ?>' >"$DOCROOT/media/x.php"
+  status "stray file in the web root is not served" 404 "$(req GET /notes.txt)"
+  req GET /media/x.php >/dev/null
+  lacks "PHP in media/ does not run" 'owned'
+  rm -f "$DOCROOT/notes.txt" "$DOCROOT/media/x.php"
+  req GET /themes/paper.css >/dev/null
+  header "static files are cached for good" 'immutable'
+  REDIRECT="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: example.org' "$BASE_URL/admin")"
+  if [[ "$REDIRECT" == "301 https://example.org$PREFIX/admin" ]]; then ok "HTTP is redirected to HTTPS"; else fail "HTTP is redirected to HTTPS (got $REDIRECT)"; fi
+fi
+
+if [[ "$FAILED" == 0 ]]; then
+  echo "smoke: ok"
+else
+  echo "smoke: failed"
+  [[ -f "$WORK/server.log" ]] && grep -v ' \[[0-9]*\]: \(GET\|POST\)\| Accepted$\| Closing$' "$WORK/server.log" | tail -20
+fi
+exit "$FAILED"

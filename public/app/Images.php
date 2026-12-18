@@ -1,0 +1,211 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Baselayer;
+
+defined('BASELAYER') || exit;
+
+/**
+ * Turns an upload into WebP files in media/. The original is never stored:
+ * decoding and re-encoding drops metadata such as GPS and anything that is not pixels.
+ *
+ * @phpstan-import-type Image from Types
+ */
+final class Images
+{
+    public const WIDTHS = [480, 960, 1920];
+    private const MAX_BYTES = 30 * 1024 * 1024;
+    private const MAX_PIXELS = 50_000_000;
+    private const QUALITY = 82;
+
+    public function __construct(private readonly string $dir)
+    {
+    }
+
+    /** The largest upload in MB that both Baselayer and this server's PHP settings accept. */
+    public static function limitMb(): int
+    {
+        $limits = [self::MAX_BYTES];
+        foreach (['upload_max_filesize', 'post_max_size'] as $setting) {
+            $bytes = self::bytes((string) ini_get($setting));
+            if ($bytes > 0) {
+                $limits[] = $bytes;
+            }
+        }
+        return max(1, intdiv(min($limits), 1024 * 1024));
+    }
+
+    public static function supported(): bool
+    {
+        return function_exists('imagewebp') && function_exists('imagecreatefromjpeg');
+    }
+
+    /**
+     * @param mixed $file one entry of $_FILES
+     * @return Image|string|null the stored image, an error key for t(), or null when no file was sent
+     */
+    public function store(mixed $file): array|string|null
+    {
+        if (!is_array($file) || !is_int($file['error'] ?? null) || $file['error'] === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+        if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            return 'err_image_size';
+        }
+        $tmp = $file['tmp_name'] ?? null;
+        if ($file['error'] !== UPLOAD_ERR_OK || !is_string($tmp) || !is_uploaded_file($tmp)) {
+            return 'err_image_upload';
+        }
+        if (!self::supported()) {
+            return 'err_image_gd';
+        }
+        if (filesize($tmp) > self::MAX_BYTES) {
+            return 'err_image_size';
+        }
+        $info = @getimagesize($tmp);
+        if ($info === false || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            return 'err_image_type';
+        }
+        [$width, $height, $type] = $info;
+        if ($width < 1 || $height < 1 || $width * $height > self::MAX_PIXELS || !self::fitsMemory($width, $height)) {
+            return 'err_image_pixels';
+        }
+
+        $source = match ($type) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($tmp),
+            IMAGETYPE_PNG => @imagecreatefrompng($tmp),
+            default => @imagecreatefromwebp($tmp),
+        };
+        if ($source === false) {
+            return 'err_image_type';
+        }
+        if ($type === IMAGETYPE_JPEG) {
+            $source = self::upright($source, $tmp);
+        }
+        imagepalettetotruecolor($source);
+        $width = imagesx($source);
+        $height = imagesy($source);
+
+        if (!is_dir($this->dir) && !@mkdir($this->dir, 0755, true) && !is_dir($this->dir)) {
+            return 'err_image_write';
+        }
+        $id = random_id();
+        $targets = array_values(array_filter(self::WIDTHS, static fn (int $w): bool => $w < $width));
+        if ($width <= max(self::WIDTHS)) {
+            $targets[] = $width;
+        }
+        foreach ($targets as $target) {
+            $scaled = $target === $width ? $source : imagescale($source, $target, -1, IMG_BICUBIC);
+            if ($scaled === false) {
+                $this->delete(['id' => $id, 'widths' => $targets]);
+                return 'err_image_write';
+            }
+            imagealphablending($scaled, false);
+            imagesavealpha($scaled, true);
+            $path = $this->path($id, $target);
+            $ok = imagewebp($scaled, $path . '.tmp', self::QUALITY) && rename($path . '.tmp', $path);
+            if (!$ok) {
+                @unlink($path . '.tmp');
+                $this->delete(['id' => $id, 'widths' => $targets]);
+                return 'err_image_write';
+            }
+            chmod($path, 0644);
+        }
+        return ['id' => $id, 'w' => $width, 'h' => $height, 'widths' => $targets, 'alt' => ''];
+    }
+
+    /** @param array{id: string, widths: list<int>, ...}|null $image */
+    public function delete(?array $image): void
+    {
+        foreach ($image['widths'] ?? [] as $width) {
+            @unlink($this->path($image['id'], $width));
+        }
+    }
+
+    private function path(string $id, int $width): string
+    {
+        return $this->dir . '/' . $id . '-' . $width . '.webp';
+    }
+
+    /** GD needs about 5 bytes per pixel for the source plus the largest copy; refuse what the limit cannot hold. */
+    private static function fitsMemory(int $width, int $height): bool
+    {
+        $need = (int) ($width * $height * 5 * 1.4) + 32 * 1024 * 1024;
+        $limit = self::bytes((string) ini_get('memory_limit'));
+        if ($limit > 0 && $limit < $need) {
+            @ini_set('memory_limit', (string) $need);
+            $limit = self::bytes((string) ini_get('memory_limit'));
+        }
+        return $limit <= 0 || $limit >= $need;
+    }
+
+    private static function bytes(string $ini): int
+    {
+        $value = (int) $ini;
+        return match (strtolower(substr(trim($ini), -1))) {
+            'g' => $value * 1024 ** 3,
+            'm' => $value * 1024 ** 2,
+            'k' => $value * 1024,
+            default => $value,
+        };
+    }
+
+    /** Applies the EXIF orientation, which re-encoding would otherwise lose. */
+    private static function upright(\GdImage $image, string $file): \GdImage
+    {
+        $orientation = self::orientation((string) file_get_contents($file, false, null, 0, 256 * 1024));
+        if (in_array($orientation, [2, 4, 5, 7], true)) {
+            imageflip($image, IMG_FLIP_HORIZONTAL);
+        }
+        // imagerotate() turns counter-clockwise.
+        $angle = match ($orientation) {
+            3, 4 => 180,
+            5, 8 => 90,
+            6, 7 => 270,
+            default => 0,
+        };
+        $rotated = $angle === 0 ? $image : imagerotate($image, $angle, 0);
+        return $rotated === false ? $image : $rotated;
+    }
+
+    /**
+     * Reads EXIF tag 0x0112 from the head of a JPEG. Own reader: the exif extension is missing on many hosts.
+     *
+     * @return int 1 to 8; 1 means upright or unknown
+     */
+    public static function orientation(string $head): int
+    {
+        $start = strpos($head, "Exif\0\0");
+        if ($start === false) {
+            return 1;
+        }
+        $tiff = substr($head, $start + 6);
+        $order = substr($tiff, 0, 2);
+        if (($order !== 'II' && $order !== 'MM') || strlen($tiff) < 14) {
+            return 1;
+        }
+        $short = $order === 'II' ? 'v' : 'n';
+        $long = $order === 'II' ? 'V' : 'N';
+        $read = static function (string $format, int $at) use ($tiff): int {
+            $value = unpack($format, $tiff, $at);
+            return $value === false || !is_int($value[1] ?? null) ? 0 : $value[1];
+        };
+        $ifd = $read($long, 4);
+        if ($ifd + 2 > strlen($tiff)) {
+            return 1;
+        }
+        $count = $read($short, $ifd);
+        for ($i = 0; $i < $count; $i++) {
+            $entry = $ifd + 2 + $i * 12;
+            if ($entry + 12 > strlen($tiff)) {
+                break;
+            }
+            if ($read($short, $entry) === 0x0112) {
+                $value = $read($short, $entry + 8);
+                return $value >= 1 && $value <= 8 ? $value : 1;
+            }
+        }
+        return 1;
+    }
+}

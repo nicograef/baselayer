@@ -1,0 +1,93 @@
+<?php
+
+// Unit tests for the pure functions. Run: php tests/unit.php
+
+declare(strict_types=1);
+
+namespace Baselayer;
+
+define('BASELAYER', dirname(__DIR__) . '/public');
+foreach (['helpers', 'lang', 'Store', 'Images'] as $file) {
+    require BASELAYER . '/app/' . $file . '.php';
+}
+
+$failed = 0;
+$same = static function (string $name, mixed $actual, mixed $expected) use (&$failed): void {
+    if ($actual === $expected) {
+        return;
+    }
+    $failed++;
+    echo "FAIL: $name\n  expected: " . var_export($expected, true) . "\n  actual:   " . var_export($actual, true) . "\n";
+};
+
+$same('slugify transliterates umlauts', slugify('Über mich: Größe & Maß'), 'ueber-mich-groesse-mass');
+$same('slugify drops everything else', slugify('  ../../etc/passwd '), 'etc-passwd');
+$same('slugify of symbols is empty', slugify('???'), '');
+
+$same('safe_url keeps https', safe_url('https://example.org/a?b=1&c=2'), 'https://example.org/a?b=1&c=2');
+$same('safe_url adds https to a bare host', safe_url('www.example.org/x'), 'https://www.example.org/x');
+$same('safe_url turns an address into mailto', safe_url('me@example.org'), 'mailto:me@example.org');
+$same('safe_url keeps tel', safe_url('tel:+49761123'), 'tel:+49761123');
+$same('safe_url refuses javascript', safe_url('javascript:alert(1)'), '');
+$same('safe_url refuses data', safe_url('data:text/html,<script>'), '');
+$same('safe_url refuses protocol-relative', safe_url('//evil.example'), '');
+$same('safe_url refuses quotes', safe_url('https://example.org/" onclick="x'), '');
+
+$same('inline escapes HTML', inline('<script>alert(1)</script> & co'), '&lt;script&gt;alert(1)&lt;/script&gt; &amp; co');
+$same(
+    'inline links a labelled URL',
+    inline('Read [the story](https://example.org/a?b=1&c=2).'),
+    'Read <a href="https://example.org/a?b=1&amp;c=2" rel="noopener">the story</a>.',
+);
+$same(
+    'inline links a bare URL without its full stop',
+    inline('See https://www.example.org/x.'),
+    'See <a href="https://www.example.org/x" rel="noopener">example.org/x</a>.',
+);
+$same('inline links an address', inline('Mail me@example.org'), 'Mail <a href="mailto:me@example.org">me@example.org</a>');
+$same('inline leaves an unsafe labelled link as text', inline('[x](javascript:alert(1))'), '[x](javascript:alert(1))');
+
+$same(
+    'render_text builds paragraphs, breaks and headings',
+    render_text("# Title\n\nOne\nTwo\n\n\nThree <b>"),
+    "<h2>Title</h2>\n<p>One<br>\nTwo</p>\n<p>Three &lt;b&gt;</p>\n",
+);
+
+$same('field strips control characters and trims', field(" a\x00b\tc\r\n ", 10), 'abc');
+$same('field keeps newlines when multiline', field("a\r\nb", 10, true), "a\nb");
+$same('field cuts on a character boundary', field('aää', 4), 'aä');
+$same('field refuses non-strings', field(['x'], 10), '');
+$same('field refuses invalid UTF-8', field("a\xff", 10), '');
+
+$same('clip shortens with an ellipsis', clip("one  two\nthree", 7), 'one two…');
+
+$data = Store::normalize([
+    'site' => ['title' => 'T', 'lang' => 'fr', 'theme' => '../x'],
+    'entries' => [
+        ['id' => 'nope', 'slug' => 'A B', 'title' => 'One', 'link' => 'javascript:x', 'image' => ['id' => '../../x', 'w' => 1, 'h' => 1, 'widths' => [1]]],
+        'junk',
+    ],
+]);
+$same('normalize falls back to German', $data['site']['lang'], 'de');
+$same('normalize refuses a theme name with a path', $data['site']['theme'], 'paper');
+$same('normalize drops non-array items', count($data['entries']), 1);
+$same('normalize replaces a bad id', preg_match('/^[a-f0-9]{16}$/', $data['entries'][0]['id']), 1);
+$same('normalize slugifies', $data['entries'][0]['slug'], 'a-b');
+$same('normalize drops an unsafe link', $data['entries'][0]['link'], '');
+$same('normalize drops an image with a path as id', $data['entries'][0]['image'], null);
+
+$taken = Store::normalize(['entries' => [['id' => str_repeat('a', 16), 'slug' => 'hello', 'title' => 'x']]]);
+$same('freeSlug numbers a taken slug', Store::freeSlug($taken, '', 'Hello', str_repeat('b', 16)), 'hello-2');
+$same('freeSlug keeps an item its own slug', Store::freeSlug($taken, 'hello', 'x', str_repeat('a', 16)), 'hello');
+$same('freeSlug avoids reserved words', Store::freeSlug($taken, 'admin', 'x', ''), 'admin-2');
+
+$exif = static fn (string $order, string $entry): string => "\xFF\xD8\xFF\xE1\x00\x22Exif\0\0" . $order . $entry;
+$same('orientation reads little-endian EXIF', Images::orientation($exif("II*\0\x08\0\0\0", "\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0")), 6);
+$same('orientation reads big-endian EXIF', Images::orientation($exif("MM\0*\0\0\0\x08", "\0\x01\x01\x12\0\x03\0\0\0\x01\0\x08\0\0")), 8);
+$same('orientation defaults to upright', Images::orientation("\xFF\xD8\xFF\xE0 no exif"), 1);
+$same('orientation survives a truncated header', Images::orientation("Exif\0\0II*\0\xFF\xFF\xFF\x7F"), 1);
+
+$same('every German string has an English one', array_keys(STRINGS['de']), array_keys(STRINGS['en']));
+
+echo $failed === 0 ? "unit: ok\n" : "unit: $failed failed\n";
+exit($failed === 0 ? 0 : 1);

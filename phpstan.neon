@@ -1,0 +1,6 @@
+parameters:
+    phpVersion: 80300
+    level: max
+    paths:
+        - public
+        - tests/unit.php

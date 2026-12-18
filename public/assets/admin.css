@@ -1,0 +1,74 @@
+/* Admin area. One file, system fonts, light and dark by system setting. */
+:root {
+  --bg: #f6f6f4; --card: #ffffff; --fg: #18181b; --muted: #63636b; --line: #d9d9de;
+  --accent: #1d4ed8; --on-accent: #ffffff; --danger: #b91c1c; --ok-bg: #e7f6ec; --err-bg: #fdecec;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111113; --card: #1b1b1f; --fg: #ededf0; --muted: #a0a0aa; --line: #34343b;
+    --accent: #8ab0ff; --on-accent: #0b1220; --danger: #f87171; --ok-bg: #14301f; --err-bg: #3a1717;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+a { color: var(--accent); }
+h1 { margin: 0 0 1rem; font-size: 1.5rem; line-height: 1.2; }
+h2 { margin: 3rem 0 1rem; font-size: 1.2rem; }
+p { margin: 0 0 1rem; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding: .75rem 1.25rem; background: var(--card); border-bottom: 1px solid var(--line); }
+.bar .brand { font-weight: 700; color: var(--fg); text-decoration: none; }
+.bar nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; flex: 1; }
+.bar nav a { color: var(--muted); text-decoration: none; }
+.bar nav a:hover, .bar nav a[aria-current] { color: var(--fg); }
+.bar form { margin: 0; }
+
+main { margin: 2rem auto 4rem; width: min(100% - 2rem, 44rem); }
+main.narrow { width: min(100% - 2rem, 24rem); margin-top: 12vh; }
+section + section { margin-top: 3rem; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.head h1 { margin: 0; }
+.empty { color: var(--muted); }
+
+.rows { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }
+.rows li { display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem; }
+.rows li + li { border-top: 1px solid var(--line); }
+.rows .thumb { flex: none; width: 3.5rem; height: 2.6rem; border-radius: .25rem; background: var(--bg); overflow: hidden; }
+.rows .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rows .name { flex: 1; min-width: 0; padding: .4rem 0; color: var(--fg); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows .name:hover { color: var(--accent); }
+.rows form { display: flex; gap: .25rem; margin: 0; }
+.tag { padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--muted); font-size: .75rem; }
+
+form { margin: 0; }
+label { display: block; margin: 1.25rem 0 .35rem; font-weight: 600; }
+label.check { display: flex; gap: .5rem; align-items: center; margin: .6rem 0; font-weight: 400; }
+input:not([type=checkbox], [type=radio], [type=file]), textarea, select {
+  display: block; width: 100%; padding: .6rem .7rem; background: var(--card); color: var(--fg);
+  border: 1px solid var(--line); border-radius: .4rem; font: inherit;
+}
+textarea { resize: vertical; }
+input[type=file] { display: block; max-width: 100%; font: inherit; }
+.help { margin: .35rem 0 0; color: var(--muted); font-size: .875rem; }
+.preview { display: block; max-width: 14rem; max-height: 10rem; margin-bottom: .6rem; border-radius: .4rem; border: 1px solid var(--line); }
+fieldset { margin: 1.25rem 0 0; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: .4rem; }
+legend { padding: 0 .4rem; font-weight: 600; }
+details { margin-top: 1.5rem; }
+summary { cursor: pointer; color: var(--muted); }
+
+button, .button {
+  display: inline-block; padding: .6rem 1.1rem; background: var(--accent); color: var(--on-accent);
+  border: 1px solid var(--accent); border-radius: .4rem; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+button.quiet { padding: .35rem .7rem; background: none; color: var(--fg); border-color: var(--line); font-weight: 400; }
+button.quiet:hover:not(:disabled) { border-color: var(--fg); }
+button:disabled { opacity: .35; cursor: default; }
+button.delete { background: var(--danger); border-color: var(--danger); color: var(--card); }
+.actions { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.75rem; }
+main.narrow button { width: 100%; margin-top: 1.5rem; }
+.danger { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.danger form { margin-top: 1rem; }
+
+.notice { padding: .7rem 1rem; border-radius: .4rem; background: var(--ok-bg); }
+.notice.error { background: var(--err-bg); }

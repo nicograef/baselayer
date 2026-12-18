@@ -1,0 +1,14 @@
+/* Shared by every theme: reset and the few rules no theme should have to repeat. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-wrap: break-word; }
+main { flex: 1; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, p, ul, figure { margin: 0; }
+.entries { list-style: none; padding: 0; }
+a { color: inherit; }
+.entry-card { display: block; text-decoration: none; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 1; padding: .5rem 1rem; background: Canvas; color: CanvasText; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
