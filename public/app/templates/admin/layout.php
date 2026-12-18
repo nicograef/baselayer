@@ -40,7 +40,7 @@ $signedIn = !in_array($name, ['login', 'message'], true);
   </form>
 </header>
 <?php endif; ?>
-<main class="<?= $signedIn ? 'wide' : 'narrow' ?>">
+<main<?= $signedIn ? '' : ' class="narrow"' ?>>
 <?php if ($flash !== null) : ?>
   <p class="notice<?= $flash['error'] ? ' error' : '' ?>" role="status"><?= e($flash['text']) ?></p>
 <?php endif; ?>

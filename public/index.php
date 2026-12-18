@@ -1,5 +1,5 @@
 <?php
-// Front controller: every request ends here (see .htaccess). Keep this file parseable by old PHP.
+// Front controller: every request ends here (see .htaccess). Keep this file parseable by PHP 7.0.
 if (PHP_VERSION_ID < 80300) {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');

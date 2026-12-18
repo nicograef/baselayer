@@ -5,14 +5,23 @@
 #   sudo bash tests/apache.sh            # needs apache2 and libapache2-mod-php; CI's apache job runs it
 #
 # What it does:
-#   1. Copies what a release ships into a fresh web root, once at the top and once in a subfolder.
+#   1. Copies the release folders of public/ into a fresh web root, once at the top and once in a subfolder.
 #   2. Starts Apache on port 8081 with AllowOverride All and runs the smoke test against both.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WWW="$(mktemp -d)"
 PORT="${APACHE_PORT:-8081}"
-trap 'apache2ctl -k stop >/dev/null 2>&1 || true; rm -rf "${WWW:?}"' EXIT
+DEFAULT_SITE=0
+[[ -e /etc/apache2/sites-enabled/000-default.conf ]] && DEFAULT_SITE=1
+cleanup() {
+  apache2ctl -k stop >/dev/null 2>&1 || true
+  a2dissite -q baselayer-test >/dev/null 2>&1 || true
+  rm -f /etc/apache2/sites-available/baselayer-test.conf
+  [[ "$DEFAULT_SITE" == 0 ]] || a2ensite -q 000-default >/dev/null
+  rm -rf "${WWW:?}"
+}
+trap cleanup EXIT
 
 mkdir -p "$WWW/root" "$WWW/sub/portfolio"
 for target in "$WWW/root" "$WWW/sub/portfolio"; do
@@ -38,8 +47,8 @@ Listen $((PORT + 1))
 </Directory>
 CONF
 a2ensite -q baselayer-test >/dev/null
-apache2ctl -k stop >/dev/null 2>&1 || true
-apache2ctl -k start
+# restart starts a stopped Apache too; stop and start in a row race for the port.
+apache2ctl -k restart
 
 echo "== web root =="
 BASE_URL="http://localhost:$PORT" DOCROOT="$WWW/root" bash "$ROOT/tests/smoke.sh"

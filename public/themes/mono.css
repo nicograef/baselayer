@@ -39,7 +39,8 @@ body { background: var(--bg); color: var(--fg); font: 1.05rem/1.6 var(--sans); }
 .item-link { margin-top: 2rem; font: 600 .9rem/1.4 var(--mono); }
 .item-link a { display: inline-block; padding: .8rem 1.3rem; background: var(--fg); color: var(--bg); text-decoration: none; }
 .item-link a::after { content: " →"; }
-.item-link a:hover { background: var(--accent); color: #fff; }
+.item-link a:hover { background: var(--accent); color: var(--bg); }
+.item-link a:focus-visible { outline-color: var(--fg); }
 
 .pager { display: flex; justify-content: space-between; gap: 2rem; padding: 1.5rem 0; border-top: 2px solid var(--fg); font-weight: 600; }
 .pager a { text-decoration: none; max-width: 45%; }

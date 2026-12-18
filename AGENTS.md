@@ -8,7 +8,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 | Path | Purpose |
 | --- | --- |
 | `public/` | The folder a user uploads. A release zip is exactly this tree. |
-| `public/index.php` | Front controller. Must stay parseable by old PHP, so it can print the version error. |
+| `public/index.php` | Front controller. Must stay parseable by PHP 7.0, so it can print the version error. |
 | `public/.htaccess` | HTTPS redirect and the whitelist of files served directly. |
 | `public/app/` | All PHP: `App` (routing, public pages), `Admin`, `Auth`, `Store`, `Images`, `helpers`, `lang`. |
 | `public/app/templates/` | HTML only. Variables arrive through `App::view()` and are declared with `@var`. |
@@ -26,7 +26,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - All output goes through `e()`. User text is rendered by `render_text()` or `inline()` only.
 - A link target passes `safe_url()` before it is stored or printed.
 - Every state change is a POST that `Admin::handle()` checks for a CSRF token.
-- Files in `data/` are written through `Store`, which adds the exit guard and writes atomically.
+- Data files in `data/` are written through `Store`, which adds the exit guard and writes atomically.
 - An upload is never stored as sent. `Images::store()` re-encodes it and chooses the file name.
 - A new file type served directly needs a rule in `.htaccess` and the same rule in `index.php`.
 - A new interface string goes into both languages in `lang.php`; a unit test compares the keys.

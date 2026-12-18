@@ -13,7 +13,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The gate runs code from the repository, so it gets no write permission and no signing token.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.3"
+          extensions: gd
+          coverage: none
+          tools: none
+
+      - name: Run the quality gate
+        run: make check
+
   release:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -25,17 +47,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
-        with:
-          php-version: "8.3"
-          extensions: gd
-          coverage: none
-          tools: none
-
-      - name: Run the quality gate
-        run: make check
 
       - name: Refuse a tag that differs from the version in the code
         env:

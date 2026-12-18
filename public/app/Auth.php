@@ -30,22 +30,25 @@ final class Auth
 
     /**
      * The setup code proves FTP access: only who can read data/ may set the first password.
-     * Written once, as a guarded file a person can open and read.
+     * Kept in data/auth.php until the password is set, so a person can open and read it.
      */
     public function setupCode(): string
     {
-        $file = $this->store->dir . '/setup-code.php';
-        $read = static fn (): string => preg_match('/^([A-Z2-9]{4}(?:-[A-Z2-9]{4}){2})$/m', (string) @file_get_contents($file), $m) === 1 ? $m[1] : '';
-        if ($read() === '') {
-            $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            $code = '';
-            for ($i = 0; $i < 12; $i++) {
-                $code .= ($i > 0 && $i % 4 === 0 ? '-' : '') . $alphabet[random_int(0, 31)];
-            }
-            file_put_contents($file, "<?php exit; ?>\n\nBaselayer setup code:\n\n" . $code . "\n", LOCK_EX);
-            chmod($file, 0600);
+        $code = $this->store->read('auth')['setup'] ?? null;
+        if (!is_string($code)) {
+            $this->store->update('auth', static function (array $auth): array {
+                if (!is_string($auth['setup'] ?? null)) {
+                    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                    $auth['setup'] = '';
+                    for ($i = 0; $i < 12; $i++) {
+                        $auth['setup'] .= ($i > 0 && $i % 4 === 0 ? '-' : '') . $alphabet[random_int(0, 31)];
+                    }
+                }
+                return $auth;
+            });
+            $code = $this->store->read('auth')['setup'] ?? '';
         }
-        return $read();
+        return is_string($code) ? $code : '';
     }
 
     public function setupCodeValid(string $given): bool
@@ -106,38 +109,45 @@ final class Auth
     public function setPassword(string $password): void
     {
         $algo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
-        $auth = $this->store->read('auth');
-        $auth['hash'] = password_hash($password, $algo);
-        $auth['secret'] = is_string($auth['secret'] ?? null) ? $auth['secret'] : bin2hex(random_bytes(32));
-        $this->store->write('auth', $auth);
-        @unlink($this->store->dir . '/setup-code.php');
+        $hash = password_hash($password, $algo);
+        $this->store->update('auth', static function (array $auth) use ($hash): array {
+            $auth['hash'] = $hash;
+            $auth['secret'] = is_string($auth['secret'] ?? null) ? $auth['secret'] : bin2hex(random_bytes(32));
+            unset($auth['setup']);
+            return $auth;
+        });
         $this->signIn();
     }
 
-    /** @return 'ok'|'bad'|'locked' */
+    /**
+     * The failure is counted before the slow hash check, under the lock, so parallel guesses cannot share one count.
+     *
+     * @return 'ok'|'bad'|'locked'
+     */
     public function attempt(string $password, string $ip): string
     {
         $key = hash_hmac('sha256', $ip, $this->secret());
         $now = time();
-        $entry = $this->store->read('throttle')[$key] ?? null;
-        $failures = is_array($entry) && is_int($entry['n'] ?? null) && is_int($entry['t'] ?? null) && $now - $entry['t'] < self::LOCK
-            ? $entry['n']
-            : 0;
-        if ($failures >= self::MAX_FAILURES) {
-            return 'locked';
-        }
-        $ok = strlen($password) <= self::MAX_LENGTH && password_verify($password, $this->hash());
-        $this->store->update('throttle', static function (array $all) use ($key, $now, $ok, $failures): array {
-            $all = array_filter($all, static fn (mixed $e): bool => is_array($e) && is_int($e['t'] ?? null) && $now - $e['t'] < self::LOCK);
-            unset($all[$key]);
-            if (!$ok) {
+        $locked = false;
+        $this->store->update('throttle', static function (array $all) use ($key, $now, &$locked): array {
+            $all = array_filter($all, static fn (mixed $e): bool => is_array($e) && is_int($e['n'] ?? null) && is_int($e['t'] ?? null) && $now - $e['t'] < self::LOCK);
+            $failures = $all[$key]['n'] ?? 0;
+            $locked = $failures >= self::MAX_FAILURES;
+            if (!$locked) {
                 $all[$key] = ['n' => $failures + 1, 't' => $now];
             }
             return $all;
         });
-        if (!$ok) {
+        if ($locked) {
+            return 'locked';
+        }
+        if (!$this->verify($password)) {
             return 'bad';
         }
+        $this->store->update('throttle', static function (array $all) use ($key): array {
+            unset($all[$key]);
+            return $all;
+        });
         $this->signIn();
         return 'ok';
     }

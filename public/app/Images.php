@@ -68,7 +68,8 @@ final class Images
             return 'err_image_type';
         }
         [$width, $height, $type] = $info;
-        if ($width < 1 || $height < 1 || $width * $height > self::MAX_PIXELS || !self::fitsMemory($width, $height)) {
+        $orientation = $type === IMAGETYPE_JPEG ? self::orientation((string) file_get_contents($tmp, false, null, 0, 256 * 1024)) : 1;
+        if ($width < 1 || $height < 1 || $width * $height > self::MAX_PIXELS || !self::fitsMemory($width * $height, $orientation >= 3)) {
             return 'err_image_pixels';
         }
 
@@ -80,9 +81,7 @@ final class Images
         if ($source === false) {
             return 'err_image_type';
         }
-        if ($type === IMAGETYPE_JPEG) {
-            $source = self::upright($source, $tmp);
-        }
+        $source = self::upright($source, $orientation);
         imagepalettetotruecolor($source);
         $width = imagesx($source);
         $height = imagesy($source);
@@ -128,10 +127,13 @@ final class Images
         return $this->dir . '/' . $id . '-' . $width . '.webp';
     }
 
-    /** GD needs about 5 bytes per pixel for the source plus the largest copy; refuse what the limit cannot hold. */
-    private static function fitsMemory(int $width, int $height): bool
+    /**
+     * GD needs about 5 bytes per pixel for the source plus the largest copy, and a full copy more to rotate.
+     * Refuse what the limit cannot hold. A system libgd allocates outside the limit; MAX_PIXELS caps it there.
+     */
+    private static function fitsMemory(int $pixels, bool $rotates): bool
     {
-        $need = (int) ($width * $height * 5 * 1.4) + 32 * 1024 * 1024;
+        $need = (int) ($pixels * 5 * ($rotates ? 2.4 : 1.4)) + 32 * 1024 * 1024;
         $limit = self::bytes((string) ini_get('memory_limit'));
         if ($limit > 0 && $limit < $need) {
             @ini_set('memory_limit', (string) $need);
@@ -152,9 +154,8 @@ final class Images
     }
 
     /** Applies the EXIF orientation, which re-encoding would otherwise lose. */
-    private static function upright(\GdImage $image, string $file): \GdImage
+    private static function upright(\GdImage $image, int $orientation): \GdImage
     {
-        $orientation = self::orientation((string) file_get_contents($file, false, null, 0, 256 * 1024));
         if (in_array($orientation, [2, 4, 5, 7], true)) {
             imageflip($image, IMG_FLIP_HORIZONTAL);
         }

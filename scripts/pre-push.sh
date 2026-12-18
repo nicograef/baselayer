@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pre-push.sh – git pre-push hook: runs the scoped gate before a push to main or a release branch
+# pre-push.sh – git pre-push hook: runs the gate before a push to main or a release branch
 #
 # Usage:
 #   make hooks    # links .git/hooks/pre-push to this file
@@ -11,8 +11,7 @@
 #   2. Skips the gate for a commit `make check` stamped green on a clean tree.
 #   3. Clears the repository variables git exports to hooks. From a linked worktree
 #      GIT_DIR is set, and a test's `git -C <tmp> init` would act on this repo.
-#   4. Runs `make check`; a failing gate aborts the push. Its scope, the diff from the
-#      merge-base with origin/main, covers the unpushed commits and the dirty tree.
+#   4. Runs `make check`; a failing gate aborts the push.
 set -euo pipefail
 
 PROTECTED="${PROTECTED:-refs/heads/main refs/heads/release/*}"

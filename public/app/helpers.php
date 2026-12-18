@@ -39,9 +39,10 @@ function field(mixed $value, int $max, bool $multiline = false): string
     return $value;
 }
 
-/** First $chars characters of the text on one line, for meta descriptions. */
+/** First $chars characters of the text without its markup, on one line, for meta descriptions. */
 function clip(string $text, int $chars): string
 {
+    $text = html_entity_decode(strip_tags(render_text($text)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $text = trim((string) preg_replace('/\s+/u', ' ', $text));
     if (preg_match('/^.{0,' . $chars . '}/us', $text, $m) !== 1 || $m[0] === $text) {
         return $text;
@@ -100,7 +101,7 @@ function link_host(string $url): string
 /** Escapes one line and turns [label](url), bare URLs and e-mail addresses into links. */
 function inline(string $raw): string
 {
-    $pattern = '~\[([^\]\n]+)\]\(([^)\s]+)\)|(https?://[^\s<>"]+)|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)~u';
+    $pattern = '~\[([^\]\n]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|(https?://[^\s<>"\'“”‘’„]+)|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)~iu';
     preg_match_all($pattern, $raw, $hits, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
     $out = '';
     $pos = 0;
@@ -113,16 +114,14 @@ function inline(string $raw): string
             $label = $hit[1][0];
             $target = $hit[2][0] ?? '';
         } elseif (($hit[3][1] ?? -1) >= 0) {
-            $target = rtrim($full, '.,;:!?)');
+            // A closing parenthesis belongs to the URL only when the URL opens one.
+            $target = rtrim($full, str_contains($full, '(') ? '.,;:!?' : '.,;:!?)');
             $tail = substr($full, strlen($target));
-            $label = (string) preg_replace('~^https?://(www\.)?~', '', rtrim($target, '/'));
+            $label = (string) preg_replace('~^https?://(www\.)?~i', '', rtrim($target, '/'));
         }
         $href = safe_url($target);
         $out .= e(substr($raw, $pos, $offset - $pos));
-        $out .= $href === ''
-            ? e($full)
-            : '<a href="' . e($href) . '"' . (str_starts_with($href, 'http') ? ' rel="noopener"' : '') . '>'
-                . e($label) . '</a>' . e($tail);
+        $out .= $href === '' ? e($full) : '<a href="' . e($href) . '">' . e($label) . '</a>' . e($tail);
         $pos = $offset + strlen($full);
     }
     return $out . e(substr($raw, $pos));
@@ -132,7 +131,9 @@ function inline(string $raw): string
 function render_text(string $text): string
 {
     $out = '';
-    foreach (preg_split('/\n{2,}/', trim($text)) ?: [] as $block) {
+    // A heading line becomes a block of its own; a line of only spaces counts as blank.
+    $text = (string) preg_replace('/^(#+ +.+)$/m', "\n$1\n", $text);
+    foreach (preg_split('/\n\s*\n/', trim($text)) ?: [] as $block) {
         $block = trim($block);
         if ($block === '') {
             continue;

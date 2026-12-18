@@ -15,7 +15,6 @@ const STRINGS = [
         'skip' => 'Zum Inhalt springen',
         'previous' => 'Zurück',
         'next' => 'Weiter',
-        'menu' => 'Seiten',
         'fresh' => 'Diese Website ist frisch installiert.',
         'fresh_link' => 'Jetzt einrichten',
 
@@ -25,9 +24,9 @@ const STRINGS = [
         'login' => 'Anmelden',
         'password' => 'Passwort',
         'setup_title' => 'Baselayer einrichten',
-        'setup_text' => 'Öffne im FTP-Programm die Datei data/setup-code.php. Darin steht der Setup-Code. Lege dann das Passwort für die Verwaltung fest: mindestens %s Zeichen, am besten ein ganzer Satz.',
+        'setup_text' => 'Öffne im FTP-Programm die Datei data/auth.php. Darin steht der Setup-Code. Lege dann das Passwort für die Verwaltung fest: mindestens %s Zeichen, am besten ein ganzer Satz.',
         'setup_code' => 'Setup-Code',
-        'err_setup_code' => 'Der Setup-Code stimmt nicht. Er steht in der Datei data/setup-code.php.',
+        'err_setup_code' => 'Der Setup-Code stimmt nicht. Er steht in der Datei data/auth.php.',
         'setup_button' => 'Passwort festlegen',
         'repeat' => 'Passwort wiederholen',
 
@@ -39,7 +38,6 @@ const STRINGS = [
         'edit_page' => 'Seite bearbeiten',
         'no_entries' => 'Noch keine Einträge. Ein Eintrag ist ein Bild mit Titel, Text und Link.',
         'no_pages' => 'Noch keine Seiten. Seiten sind zum Beispiel „Über mich“, „Kontakt“ oder „Impressum“.',
-        'edit' => 'Bearbeiten',
         'up' => 'Nach oben',
         'down' => 'Nach unten',
         'in_footer' => 'Fußzeile',
@@ -96,7 +94,7 @@ const STRINGS = [
         'err_csrf_title' => 'Sitzung abgelaufen',
         'err_csrf' => 'Das Formular war zu lange offen. Bitte gehe zurück, lade die Seite neu und versuche es noch einmal.',
         'err_data_title' => 'Ordner nicht beschreibbar',
-        'err_data' => 'Baselayer kann den Ordner „data“ nicht anlegen oder beschreiben. Gib dem Ordner, in dem index.php liegt, im FTP-Programm Schreibrechte (755 oder 775).',
+        'err_data' => 'Baselayer kann den Ordner „data“ nicht anlegen oder beschreiben. Gib dem Ordner, in dem index.php liegt, im FTP-Programm Schreibrechte (755).',
     ],
     'en' => [
         'not_found' => 'Page not found',
@@ -105,7 +103,6 @@ const STRINGS = [
         'skip' => 'Skip to content',
         'previous' => 'Previous',
         'next' => 'Next',
-        'menu' => 'Pages',
         'fresh' => 'This website is freshly installed.',
         'fresh_link' => 'Set it up now',
 
@@ -115,9 +112,9 @@ const STRINGS = [
         'login' => 'Sign in',
         'password' => 'Password',
         'setup_title' => 'Set up Baselayer',
-        'setup_text' => 'Open the file data/setup-code.php in your FTP program. It holds the setup code. Then choose the admin password: at least %s characters; a whole sentence works best.',
+        'setup_text' => 'Open the file data/auth.php in your FTP program. It holds the setup code. Then choose the admin password: at least %s characters; a whole sentence works best.',
         'setup_code' => 'Setup code',
-        'err_setup_code' => 'The setup code is wrong. It is in the file data/setup-code.php.',
+        'err_setup_code' => 'The setup code is wrong. It is in the file data/auth.php.',
         'setup_button' => 'Set password',
         'repeat' => 'Repeat password',
 
@@ -129,7 +126,6 @@ const STRINGS = [
         'edit_page' => 'Edit page',
         'no_entries' => 'No entries yet. An entry is an image with a title, a text and a link.',
         'no_pages' => 'No pages yet. Pages are, for example, “About”, “Contact” or “Imprint”.',
-        'edit' => 'Edit',
         'up' => 'Move up',
         'down' => 'Move down',
         'in_footer' => 'Footer',
@@ -186,12 +182,12 @@ const STRINGS = [
         'err_csrf_title' => 'Session expired',
         'err_csrf' => 'The form was open for too long. Please go back, reload the page and try again.',
         'err_data_title' => 'Folder not writable',
-        'err_data' => 'Baselayer cannot create or write the folder “data”. Give the folder that holds index.php write permission in your FTP program (755 or 775).',
+        'err_data' => 'Baselayer cannot create or write the folder “data”. Give the folder that holds index.php write permission in your FTP program (755).',
     ],
 ];
 
 function t(string $lang, string $key, string ...$args): string
 {
-    $text = STRINGS[$lang][$key] ?? STRINGS['en'][$key] ?? $key;
+    $text = STRINGS[$lang][$key] ?? $key;
     return $args === [] ? $text : sprintf($text, ...$args);
 }

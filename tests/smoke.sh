@@ -29,18 +29,25 @@ if [[ -n "${BASE_URL:-}" ]]; then
   APACHE=1
   DOCROOT="${DOCROOT:?DOCROOT names the folder BASE_URL serves}"
 else
-  # Only what a release ships: a local data/ or media/ must not leak into the test.
+  # The release folders only: a local data/ or media/ must not leak into the test.
   DOCROOT="$WORK/site"
   mkdir "$DOCROOT"
   cp -r "$ROOT"/public/{index.php,.htaccess,.user.ini,app,assets,themes} "$DOCROOT/"
   PORT="${SMOKE_PORT:-8097}"
   BASE_URL="http://127.0.0.1:$PORT"
-  php -S "127.0.0.1:$PORT" -t "$DOCROOT" "$DOCROOT/index.php" >"$WORK/server.log" 2>&1 &
+  # Several workers, so parallel requests really run in parallel.
+  PHP_CLI_SERVER_WORKERS=4 php -S "127.0.0.1:$PORT" -t "$DOCROOT" "$DOCROOT/index.php" >"$WORK/server.log" 2>&1 &
   SERVER_PID=$!
   for _ in $(seq 1 50); do
-    curl -s -o /dev/null "$BASE_URL/" && break
+    grep -q ' started$' "$WORK/server.log" && break
     sleep 0.1
   done
+  # A taken port fails the bind; the server already listening there must not be tested.
+  if ! grep -q ' started$' "$WORK/server.log"; then
+    cat "$WORK/server.log"
+    echo "smoke: failed, no server on port $PORT"
+    exit 1
+  fi
 fi
 
 # Folder Baselayer is installed in: the path part of BASE_URL, empty in the web root.
@@ -65,7 +72,7 @@ status() {
 has() { if grep -qF -- "$2" "$BODY"; then ok "$1"; else fail "$1 (body lacks: $2)"; fi; }
 lacks() { if grep -qF -- "$2" "$BODY"; then fail "$1 (body has: $2)"; else ok "$1"; fi; }
 header() { if grep -qiF -- "$2" "$HEAD"; then ok "$1"; else fail "$1 (headers lack: $2)"; fi; }
-csrf() { grep -o 'name="csrf" value="[a-f0-9]*"' "$BODY" | head -1 | cut -d'"' -f4; }
+csrf() { grep -o 'name="csrf" value="[a-f0-9]*"' "$BODY" | head -1 | cut -d'"' -f4 || true; }
 
 PASSWORD='correct horse battery staple'
 
@@ -91,19 +98,19 @@ lacks "signed-out pages show no admin menu" 'admin/logout'
 header "admin is not cached" 'Cache-Control: no-store'
 TOKEN="$(csrf)"
 status "setup without the code is refused" 422 "$(req POST /admin/setup -d "csrf=$TOKEN" -d 'code=AAAA-AAAA-AAAA' --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
-CODE="$(grep -oE '^[A-Z2-9]{4}(-[A-Z2-9]{4}){2}$' "$DOCROOT/data/setup-code.php")"
+CODE="$(grep -oE '[A-Z2-9]{4}(-[A-Z2-9]{4}){2}' "$DOCROOT/data/auth.php" || true)"
 status "setup with a short password is refused" 422 "$(req POST /admin/setup -d "csrf=$TOKEN" -d "code=$CODE" -d 'password=short' -d 'repeat=short')"
 status "setup without a CSRF token is refused" 403 "$(req POST /admin/setup -d "code=$CODE" --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
 status "setup with code and password succeeds" 303 "$(req POST /admin/setup -d "csrf=$TOKEN" -d "code=$CODE" --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
-if [[ -e "$DOCROOT/data/setup-code.php" ]]; then fail "setup code is deleted after use"; else ok "setup code is deleted after use"; fi
+if grep -qF '"setup"' "$DOCROOT/data/auth.php"; then fail "setup code is deleted after use"; else ok "setup code is deleted after use"; fi
 if head -1 "$DOCROOT/data/auth.php" | grep -qF '<?php exit; ?>'; then ok "auth file starts with the exit guard"; else fail "auth file starts with the exit guard"; fi
 if grep -qF "$PASSWORD" "$DOCROOT/data/auth.php"; then fail "password is stored hashed"; else ok "password is stored hashed"; fi
 header "session cookie is HttpOnly and SameSite=Strict" 'HttpOnly; SameSite=Strict'
 
 # ── Data files are not readable over HTTP ──
 for path in /data/auth.php /data/site.php /data/; do
-  req GET "$path" >/dev/null
-  if grep -q 'hash\|argon\|\$2y' "$BODY"; then fail "$path is not served"; else ok "$path is not served"; fi
+  GOT="$(req GET "$path")"
+  if [[ "$GOT" == 403 || "$GOT" == 404 ]]; then ok "$path is not served"; else fail "$path is not served (status $GOT)"; fi
 done
 
 # ── Settings ──
@@ -143,30 +150,32 @@ else
 fi
 
 status "home lists the entries" 200 "$(req GET /)"
+has "home names the site in its h1" '<h1><a class="site-title"'
 has "entry title shows" 'First Work'
 has "summary is escaped" 'A &lt;b&gt;short&lt;/b&gt; line.'
 has "image has a srcset" '-480.webp 480w'
 has "footer links the page" '/impressum'
-IMAGE="$(grep -o '/media/[a-f0-9]*-480\.webp' "$BODY" | head -1)"
+IMAGE="$(grep -o '/media/[a-f0-9]*-480\.webp' "$BODY" | head -1 || true)"
 status "image is served" 200 "$(req GET "$IMAGE")"
 header "image is served as WebP" 'image/webp'
 
 status "entry page opens" 200 "$(req GET /first-work)"
 has "text heading renders" '<h2>Heading</h2>'
-has "bare address became a link" '<a href="https://example.org/x" rel="noopener">example.org/x</a>'
-has "link got https and shows its host" '<a href="https://example.org/story" rel="noopener">example.org</a>'
+has "bare address became a link" '<a href="https://example.org/x">example.org/x</a>'
+has "link got https and shows its host" '<a href="https://example.org/story">example.org</a>'
 status "old WordPress form with a trailing slash opens" 200 "$(req GET /first-work/)"
 status "same title got a numbered address" 200 "$(req GET /first-work-2)"
 status "page opens" 200 "$(req GET /impressum)"
 status "sitemap answers" 200 "$(req GET /sitemap.xml)"
 has "sitemap lists the entry" '/first-work</loc>'
+status "index.php opens the home page" 200 "$(req GET /index.php)"
 status "robots.txt answers" 200 "$(req GET /robots.txt)"
 has "robots.txt keeps crawlers out of the admin" "Disallow: $PREFIX/admin"
 status "POST to the public site is refused" 405 "$(req POST /first-work)"
 
 # ── Reorder, delete ──
 req GET /admin >/dev/null
-ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 2p | cut -d/ -f3)"
+ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 2p | cut -d/ -f3 || true)"
 status "move up" 303 "$(req POST /admin/move -d "csrf=$TOKEN" -d "id=$ID" -d 'to=up')"
 req GET /admin >/dev/null
 if [[ "$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3)" == "$ID" ]]; then ok "moved entry leads"; else fail "moved entry leads"; fi
@@ -188,9 +197,39 @@ done
 status "wrong password is refused" 401 "$LAST"
 status "sixth attempt is locked out, even with the right password" 429 "$(req POST /admin/login -d "csrf=$TOKEN" --data-urlencode "password=$PASSWORD")"
 rm -f "$DOCROOT/data/throttle.php"
+# Parallel guesses, each with its own session, must not share one failure count.
+PIDS=()
+for i in 1 2 3 4 5 6 7 8; do
+  curl -s -o "$WORK/burst$i" -c "$WORK/jar$i" "$BASE_URL/admin"
+done
+for i in 1 2 3 4 5 6 7 8; do
+  BURST="$(grep -o 'name="csrf" value="[a-f0-9]*"' "$WORK/burst$i" | head -1 | cut -d'"' -f4)"
+  curl -s -o /dev/null -b "$WORK/jar$i" -d "csrf=$BURST" -d 'password=wrong wrong wrong' "$BASE_URL/admin/login" &
+  PIDS+=($!)
+done
+wait "${PIDS[@]}"
+status "a parallel burst of guesses locks out too" 429 "$(req POST /admin/login -d "csrf=$TOKEN" --data-urlencode "password=$PASSWORD")"
+rm -f "$DOCROOT/data/throttle.php"
 status "login works once the lock is gone" 303 "$(req POST /admin/login -d "csrf=$TOKEN" --data-urlencode "password=$PASSWORD")"
 status "dashboard opens after login" 200 "$(req GET /admin)"
 has "dashboard lists the remaining entry" 'First Work'
+
+# ── Password change ──
+cp "$JAR" "$WORK/old-jar"
+req GET /admin/settings >/dev/null
+TOKEN="$(csrf)"
+NEW='a new and longer passphrase'
+status "password change needs the current password" 422 "$(req POST /admin/password -d "csrf=$TOKEN" -d 'current=wrong wrong wrong' --data-urlencode "password=$NEW" --data-urlencode "repeat=$NEW")"
+status "password change succeeds" 303 "$(req POST /admin/password -d "csrf=$TOKEN" --data-urlencode "current=$PASSWORD" --data-urlencode "password=$NEW" --data-urlencode "repeat=$NEW")"
+status "this browser stays signed in" 200 "$(req GET /admin/settings)"
+has "this browser sees the settings" 'name="current"'
+curl -s -o "$BODY" -b "$WORK/old-jar" "$BASE_URL/admin/settings"
+has "a password change ends other sessions" 'autocomplete="current-password"'
+lacks "the old session sees no settings" 'name="current"'
+
+# ── HTTPS ──
+req GET / -H 'X-Forwarded-Proto: https' >/dev/null
+header "HTTPS pages carry HSTS" 'Strict-Transport-Security: max-age='
 
 # ── Apache only: the .htaccess rules ──
 if [[ "$APACHE" == 1 ]]; then
@@ -204,6 +243,10 @@ if [[ "$APACHE" == 1 ]]; then
   header "static files are cached for good" 'immutable'
   REDIRECT="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: example.org' "$BASE_URL/admin")"
   if [[ "$REDIRECT" == "301 https://example.org$PREFIX/admin" ]]; then ok "HTTP is redirected to HTTPS"; else fail "HTTP is redirected to HTTPS (got $REDIRECT)"; fi
+else
+  # Without .htaccess the admin redirects itself, so a password never travels in clear text.
+  REDIRECT="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: example.org' "$BASE_URL/admin")"
+  if [[ "$REDIRECT" == "302 https://example.org/admin" ]]; then ok "admin redirects to HTTPS"; else fail "admin redirects to HTTPS (got $REDIRECT)"; fi
 fi
 
 if [[ "$FAILED" == 0 ]]; then

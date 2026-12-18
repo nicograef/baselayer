@@ -13,7 +13,7 @@ A static site is safe, but its owner cannot edit it without me.
 Baselayer is one folder of PHP files. I upload it by FTP to standard shared hosting and it runs.
 There is no installer, no database and no dependency.
 
-The owner opens `/admin`, sets a password on the first visit, and edits the site in plain forms.
+The owner opens `/admin`, sets a password with a setup code read by FTP, and edits in plain forms.
 Uploaded images are scaled and converted to WebP. The design is one of a few CSS themes.
 
 ## User Stories
@@ -37,16 +37,16 @@ Uploaded images are scaled and converted to WebP. The design is one of a few CSS
 - **Request path**: `.htaccess` serves only theme and asset stylesheets and `media/*.webp` as files. Everything else reaches one front controller.
 - **Persistence**: one JSON document for the site, written atomically under a lock, with the previous version kept. JSON was chosen over SQLite: it needs no extension, and it is readable and restorable by FTP.
 - **Data at rest**: data files are `.php` files that start with an exit guard, in a folder that denies web access. A server that ignores `.htaccess` still prints nothing.
-- **Content model**: a site (title, tagline, intro, footer, language, theme), ordered entries and ordered pages. Entry and page share one shape: slug, title, summary, text, link, link label, image, footer flag.
+- **Content model**: a site (title, intro, language, theme), ordered entries and ordered pages. Entry and page share one shape: slug, title, summary, text, link, image, footer flag.
 - **URLs**: every entry and page has its own address `/<slug>`. Slugs are editable, so old WordPress addresses stay valid.
 - **Text format**: plain text. A blank line starts a paragraph, `# ` a heading, `[label](url)` a link. Bare addresses become links. No HTML input.
 - **Images**: JPEG, PNG or WebP in; WebP out at 480, 960 and 1920 px wide, never upscaled. The original is not kept, which drops metadata. File names are random.
-- **Themes**: all themes share one HTML. A theme is one CSS file, so a theme holds no executable code. Three ship: editorial, gallery, minimal. Light and dark follow the system.
-- **Auth**: one password, hashed with Argon2id (bcrypt where missing). The first visit to `/admin` sets it. Deleting the auth file by FTP resets it.
+- **Themes**: all themes share one HTML. A theme is one CSS file, so a theme holds no executable code. Three ship: paper, gallery, mono. Light and dark follow the system.
+- **Auth**: one password, hashed with Argon2id (bcrypt where missing). The first visit to `/admin` sets it with a setup code read from the auth file by FTP. Deleting the auth file resets it.
 - **Sessions**: only under `/admin`; cookie `Secure`, `HttpOnly`, `SameSite=Strict`; stored in the data folder; idle and absolute timeouts. A password change ends other sessions.
 - **Abuse limits**: five failed logins per address lock that address for 15 minutes. Every change is a POST with a CSRF token.
-- **Transport**: `.htaccess` redirects HTTP to HTTPS, except on localhost. HTTPS responses carry HSTS.
-- **Headers**: a CSP without `script-src`, `nosniff`, frame denial, a referrer policy and a permissions policy on every response.
+- **Transport**: `.htaccess` redirects HTTP to HTTPS, except on localhost. HTTPS pages carry HSTS.
+- **Headers**: a CSP without `script-src`, `nosniff`, frame denial, a referrer policy and a permissions policy on every page PHP renders.
 - **Language**: German or English interface text, one setting for the public site and the admin.
 - **Delivery**: MIT licence. A tagged release attaches a zip of the folder. An update never contains `data/` or `media/`.
 
@@ -68,5 +68,5 @@ Uploaded images are scaled and converted to WebP. The design is one of a few CSS
 
 ## Further Notes
 
-- The first-visit password leaves a window between upload and setup. Whoever opens `/admin` first owns an empty site; the fix is to delete the auth file.
-- The owner's hosting must allow PHP to write into the folder. The admin explains this when it fails.
+- The setup code closes the window between upload and setup: only who can read `data/` by FTP sets the password.
+- PHP must run as the FTP account and write into the folder. The admin explains this when it fails.

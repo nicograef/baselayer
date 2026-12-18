@@ -28,7 +28,7 @@ $site = $app->data['site'];
   <li class="entry<?= $entry['image'] === null ? ' entry-plain' : '' ?>">
     <a class="entry-card" href="<?= e($app->url($entry['slug'])) ?>">
 <?php if ($entry['image'] !== null) : ?>
-      <?= $app->img($entry['image'], $entry['title'], '(min-width: 60em) 40vw, 100vw', $index > 1) ?>
+      <?= $app->img($entry['image'], $entry['title'], '(min-width: 40em) 30rem, 100vw', $index > 1) ?>
 
 <?php endif; ?>
       <div class="entry-body">

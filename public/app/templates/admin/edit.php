@@ -36,7 +36,7 @@ $entry = $kind === 'entries';
 
   <label for="image"><?= e($app->t($item['image'] === null ? 'f_image' : 'f_image_replace')) ?></label>
 <?php if ($item['image'] !== null) : ?>
-  <img class="preview" src="<?= e($app->imageUrl($item['image'], $item['image']['widths'][0])) ?>" alt="">
+  <img class="preview" src="<?= e($app->url($app->imagePath($item['image'], $item['image']['widths'][0]))) ?>" alt="">
 <?php endif; ?>
   <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="image-help">
   <p class="help" id="image-help"><?= e($app->t('f_image_help')) ?></p>

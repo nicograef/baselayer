@@ -21,7 +21,7 @@ final class Store
     public const LANGS = ['de', 'en'];
 
     /** Slugs that would shadow a route or a folder. */
-    public const RESERVED = ['admin', 'app', 'assets', 'data', 'media', 'themes', 'index', 'sitemap', 'robots'];
+    public const RESERVED = ['admin', 'app', 'assets', 'data', 'media', 'themes', 'index'];
 
     public function __construct(public readonly string $dir)
     {

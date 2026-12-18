@@ -15,7 +15,7 @@ The owner edits in plain forms under `/admin`. Uploaded images become WebP in th
 
 1. Download `baselayer-<version>.zip` from the releases page and unpack it.
 2. Upload the content of the `baselayer` folder to your web root by FTP. A subfolder works too.
-3. Open `https://your-domain/admin`. Baselayer now writes `data/setup-code.php`.
+3. Open `https://your-domain/admin`. Baselayer now writes `data/auth.php`.
 4. Open that file in your FTP program and copy the setup code.
 5. Enter the code and choose a password of at least 12 characters.
 
@@ -64,7 +64,7 @@ An update overwrites the shipped themes, so keep changes in your own file.
 | Password | Argon2id, or bcrypt where PHP lacks it. Five failed logins lock an address for 15 minutes. |
 | Session | Only under `/admin`. The cookie is `Secure`, `HttpOnly` and `SameSite=Strict`. |
 | Forms | Every change is a POST with a CSRF token. |
-| HTTPS | HTTP is redirected to HTTPS, and HTTPS responses carry HSTS. |
+| HTTPS | HTTP is redirected to HTTPS, and HTTPS pages carry HSTS. |
 | Releases | Built by CI from a tag, with a SHA-256 file and a build attestation. |
 
 Report a vulnerability through the repository's private "Report a vulnerability" form.

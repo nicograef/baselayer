@@ -37,20 +37,32 @@ $same('inline escapes HTML', inline('<script>alert(1)</script> & co'), '&lt;scri
 $same(
     'inline links a labelled URL',
     inline('Read [the story](https://example.org/a?b=1&c=2).'),
-    'Read <a href="https://example.org/a?b=1&amp;c=2" rel="noopener">the story</a>.',
+    'Read <a href="https://example.org/a?b=1&amp;c=2">the story</a>.',
 );
 $same(
     'inline links a bare URL without its full stop',
     inline('See https://www.example.org/x.'),
-    'See <a href="https://www.example.org/x" rel="noopener">example.org/x</a>.',
+    'See <a href="https://www.example.org/x">example.org/x</a>.',
 );
 $same('inline links an address', inline('Mail me@example.org'), 'Mail <a href="mailto:me@example.org">me@example.org</a>');
 $same('inline leaves an unsafe labelled link as text', inline('[x](javascript:alert(1))'), '[x](javascript:alert(1))');
+$same('inline leaves quotes outside a bare URL', inline('„https://example.org/a“'), '„<a href="https://example.org/a">example.org/a</a>“');
+$same(
+    'inline keeps balanced parentheses in a URL',
+    inline('[W](https://example.org/Foo_(Bar)) (https://example.org/b)'),
+    '<a href="https://example.org/Foo_(Bar)">W</a> (<a href="https://example.org/b">example.org/b</a>)',
+);
+$same('inline links an uppercase scheme', inline('HTTPS://EXAMPLE.ORG/x'), '<a href="HTTPS://EXAMPLE.ORG/x">EXAMPLE.ORG/x</a>');
 
 $same(
     'render_text builds paragraphs, breaks and headings',
     render_text("# Title\n\nOne\nTwo\n\n\nThree <b>"),
     "<h2>Title</h2>\n<p>One<br>\nTwo</p>\n<p>Three &lt;b&gt;</p>\n",
+);
+$same(
+    'render_text finds a heading inside a block and a blank line of spaces',
+    render_text("# Title\nOne\n  \nTwo"),
+    "<h2>Title</h2>\n<p>One</p>\n<p>Two</p>\n",
 );
 
 $same('field strips control characters and trims', field(" a\x00b\tc\r\n ", 10), 'abc');
@@ -60,6 +72,7 @@ $same('field refuses non-strings', field(['x'], 10), '');
 $same('field refuses invalid UTF-8', field("a\xff", 10), '');
 
 $same('clip shortens with an ellipsis', clip("one  two\nthree", 7), 'one two…');
+$same('clip drops the text markup', clip("# Hi\nSee [this](https://example.org) & 'that'", 160), "Hi See this & 'that'");
 
 $data = Store::normalize([
     'site' => ['title' => 'T', 'lang' => 'fr', 'theme' => '../x'],

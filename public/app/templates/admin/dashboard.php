@@ -26,7 +26,7 @@ foreach ($kinds as $kind => [$new, $none]) :
 <?php foreach ($items as $index => $item) : ?>
     <li>
 <?php if ($kind === 'entries') : ?>
-      <span class="thumb"><?= $item['image'] !== null ? '<img src="' . e($app->imageUrl($item['image'], $item['image']['widths'][0])) . '" alt="" loading="lazy">' : '' ?></span>
+      <span class="thumb"><?= $item['image'] !== null ? '<img src="' . e($app->url($app->imagePath($item['image'], $item['image']['widths'][0]))) . '" alt="" loading="lazy">' : '' ?></span>
 <?php endif; ?>
       <a class="name" href="<?= e($app->url('admin/edit/' . $item['id'])) ?>"><?= e($item['title']) ?></a>
 <?php if ($item['footer']) : ?>

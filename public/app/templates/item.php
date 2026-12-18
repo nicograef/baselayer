@@ -14,7 +14,7 @@ defined('BASELAYER') || exit;
  * @var array{slug: string, title: string}|null $next
  */
 ?>
-<article class="item <?= $kind === 'pages' ? 'item-page' : 'item-entry' ?>">
+<article class="item<?= $kind === 'pages' ? ' item-page' : '' ?>">
   <header class="item-header">
     <h1><?= e($item['title']) ?></h1>
 <?php if ($item['summary'] !== '') : ?>
@@ -33,7 +33,7 @@ defined('BASELAYER') || exit;
   </div>
 <?php endif; ?>
 <?php if ($item['link'] !== '') : ?>
-  <p class="item-link"><a href="<?= e($item['link']) ?>" rel="noopener"><?= e(link_host($item['link'])) ?></a></p>
+  <p class="item-link"><a href="<?= e($item['link']) ?>"><?= e(link_host($item['link'])) ?></a></p>
 <?php endif; ?>
 </article>
 <?php if ($previous !== null || $next !== null) : ?>

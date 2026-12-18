@@ -61,7 +61,7 @@ final class App
             return;
         }
         match (true) {
-            $path === '' => $this->home(),
+            $path === '', $path === 'index.php' => $this->home(),
             $path === 'robots.txt' => $this->robots(),
             $path === 'sitemap.xml' => $this->sitemap(),
             default => $this->item($path),
@@ -108,10 +108,15 @@ final class App
         return in_array($wanted, $themes, true) ? $wanted : ($themes[0] ?? 'paper');
     }
 
-    /** @param Image $image */
-    public function imageUrl(array $image, int $width): string
+    /**
+     * Path of an image file below the install folder; without a width, the default size.
+     *
+     * @param Image $image
+     */
+    public function imagePath(array $image, ?int $width = null): string
     {
-        return $this->url('media/' . $image['id'] . '-' . $width . '.webp');
+        $width ??= $image['widths'][min(1, count($image['widths']) - 1)];
+        return 'media/' . $image['id'] . '-' . $width . '.webp';
     }
 
     /**
@@ -122,10 +127,9 @@ final class App
     {
         $srcset = [];
         foreach ($image['widths'] as $width) {
-            $srcset[] = $this->imageUrl($image, $width) . ' ' . $width . 'w';
+            $srcset[] = $this->url($this->imagePath($image, $width)) . ' ' . $width . 'w';
         }
-        $src = $image['widths'][min(1, count($image['widths']) - 1)];
-        return '<img src="' . e($this->imageUrl($image, $src)) . '" srcset="' . e(implode(', ', $srcset)) . '"'
+        return '<img src="' . e($this->url($this->imagePath($image))) . '" srcset="' . e(implode(', ', $srcset)) . '"'
             . ' sizes="' . e($sizes) . '" width="' . $image['w'] . '" height="' . $image['h'] . '"'
             . ' alt="' . e($image['alt'] !== '' ? $image['alt'] : $fallbackAlt) . '"'
             . ($lazy ? ' loading="lazy"' : ' fetchpriority="high"') . ' decoding="async">';
@@ -176,7 +180,7 @@ final class App
             'description' => clip($site['intro'], 160),
             'canonical' => $this->absolute(),
             'image' => $this->data['entries'][0]['image'] ?? null,
-            'fresh' => !$this->store->exists('auth'),
+            'fresh' => !$this->auth->configured(),
         ]);
     }
 

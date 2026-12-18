@@ -42,7 +42,7 @@ apache:        ## The same test on a real Apache, in the web root and a subfolde
 
 # The stamp lets scripts/pre-push.sh skip the gate for a commit that passed it on a clean tree.
 check: lint stan unit smoke check-docs  ## The full gate: lint, PHPStan, unit, smoke, docs
-	@if git diff --quiet HEAD 2>/dev/null; then git rev-parse HEAD > "$$(git rev-parse --git-path check-stamp)"; fi
+	@if [ -z "$$(git status --porcelain 2>&1)" ]; then git rev-parse HEAD > "$$(git rev-parse --git-path check-stamp)"; fi
 
 check-ci:      ## actionlint over .github/workflows (needs Docker)
 	docker run --rm --network none --user "$$(id -u):$$(id -g)" -v "$(CURDIR):/repo:ro" -w /repo $(ACTIONLINT_IMAGE) -color
@@ -67,9 +67,7 @@ dist:          ## Build dist/baselayer-<version>.zip: the folder a user uploads
 
 # ── Git hooks ──
 
-.PHONY: push-gate hooks
-
-push-gate: check ## Run before every push (scripts/pre-push.sh)
+.PHONY: hooks
 
 # --git-path resolves core.hooksPath and a linked worktree's shared hooks dir. Run it from the
 # main checkout: the link is absolute, and a removed worktree would leave it dangling.

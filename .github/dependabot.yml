@@ -1,4 +1,5 @@
-# Monthly + grouped: one batched PR instead of per-action noise. Actions are the only dependencies.
+# Monthly + grouped: one batched PR instead of per-action noise. Dependabot tracks the Actions only;
+# the PHPStan and actionlint pins in the Makefile and the zizmor pin in ci.yml are bumped by hand.
 version: 2
 updates:
   - package-ecosystem: "github-actions"

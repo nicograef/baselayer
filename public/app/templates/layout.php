@@ -18,6 +18,7 @@ $site = $app->data['site'];
 $siteTitle = $site['title'] !== '' ? $site['title'] : 'Portfolio';
 $menu = array_filter($app->data['pages'], static fn (array $p): bool => !$p['footer']);
 $footerPages = array_filter($app->data['pages'], static fn (array $p): bool => $p['footer']);
+$home = $canonical === $app->absolute();
 ?>
 <!doctype html>
 <html lang="<?= e($site['lang']) ?>">
@@ -38,7 +39,7 @@ $footerPages = array_filter($app->data['pages'], static fn (array $p): bool => $
 <meta property="og:url" content="<?= e($canonical) ?>">
 <?php endif; ?>
 <?php if ($image !== null) : ?>
-<meta property="og:image" content="<?= e($app->absolute('media/' . $image['id'] . '-' . $image['widths'][min(1, count($image['widths']) - 1)] . '.webp')) ?>">
+<meta property="og:image" content="<?= e($app->absolute($app->imagePath($image))) ?>">
 <meta name="twitter:card" content="summary_large_image">
 <?php endif; ?>
 <link rel="stylesheet" href="<?= e($app->asset('assets/base.css')) ?>">
@@ -47,11 +48,10 @@ $footerPages = array_filter($app->data['pages'], static fn (array $p): bool => $
 <body>
 <a class="skip" href="#content"><?= e($app->t('skip')) ?></a>
 <header class="site-header">
-  <div class="site-name">
-    <a class="site-title" href="<?= e($app->url()) ?>"><?= e($siteTitle) ?></a>
-  </div>
+  <?= $home ? '<h1>' : '' ?><a class="site-title" href="<?= e($app->url()) ?>"><?= e($siteTitle) ?></a><?= $home ? '</h1>' : '' ?>
+
 <?php if ($menu !== []) : ?>
-  <nav class="site-nav" aria-label="<?= e($app->t('menu')) ?>">
+  <nav class="site-nav" aria-label="<?= e($app->t('pages')) ?>">
 <?php foreach ($menu as $page) : ?>
     <a href="<?= e($app->url($page['slug'])) ?>"<?= $canonical === $app->absolute($page['slug']) ? ' aria-current="page"' : '' ?>><?= e($page['title']) ?></a>
 <?php endforeach; ?>
@@ -63,9 +63,9 @@ $footerPages = array_filter($app->data['pages'], static fn (array $p): bool => $
 </main>
 <?php if ($footerPages !== []) : ?>
 <footer class="site-footer">
-  <nav>
+  <nav aria-label="<?= e($app->t('in_footer')) ?>">
 <?php foreach ($footerPages as $page) : ?>
-    <a href="<?= e($app->url($page['slug'])) ?>"><?= e($page['title']) ?></a>
+    <a href="<?= e($app->url($page['slug'])) ?>"<?= $canonical === $app->absolute($page['slug']) ? ' aria-current="page"' : '' ?>><?= e($page['title']) ?></a>
 <?php endforeach; ?>
   </nav>
 </footer>
