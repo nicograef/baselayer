@@ -20,7 +20,7 @@ body { background: var(--bg); color: var(--fg); font: 1rem/1.6 var(--sans); }
 
 .entries { columns: 22rem 3; column-gap: 2rem; padding-bottom: 3rem; }
 .entry { break-inside: avoid; margin-bottom: 2.5rem; }
-.entry-card img { width: 100%; background: var(--line); transition: opacity .2s; }
+.entry-card img { background: var(--line); transition: opacity .2s; }
 .entry-card:hover img { opacity: .85; }
 .entry-body { padding-top: .75rem; }
 .entry h2 { font-size: .95rem; font-weight: 600; line-height: 1.35; }
@@ -36,18 +36,16 @@ body { background: var(--bg); color: var(--fg); font: 1rem/1.6 var(--sans); }
 .item-page h1 { font-size: 2.2rem; }
 .item-summary { margin-top: .35rem; color: var(--muted); }
 .item-text { margin-top: 1.5rem; }
-.item-text p + p, .item-text h2 + p { margin-top: 1em; }
 .item-text h2 { margin-top: 2em; font-size: 1.15rem; }
 .item-link { margin-top: 1.5rem; font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; }
 .item-link a { text-underline-offset: .3em; }
 .item-link a::after { content: " ↗"; }
 
-.pager { display: flex; justify-content: space-between; gap: 2rem; padding: 1.5rem 0; border-top: 1px solid var(--line); font-size: .9rem; }
-.pager a { text-decoration: none; max-width: 45%; color: var(--muted); }
+.pager { border-top: 1px solid var(--line); font-size: .9rem; }
+.pager a { color: var(--muted); }
 .pager a:hover { color: var(--fg); }
-.pager span { display: block; font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
+.pager span { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
 .pager [rel=prev] span::before { content: "← "; }
-.pager [rel=next] { margin-left: auto; text-align: right; }
 .pager [rel=next] span::after { content: " →"; }
 
 .site-footer { padding: 2rem 0; display: flex; flex-wrap: wrap; gap: .5rem 2rem; justify-content: space-between; color: var(--muted); font-size: .85rem; }

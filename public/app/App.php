@@ -22,7 +22,7 @@ final class App
     public readonly string $base;
     public readonly bool $https;
     /** @var Data */
-    public array $data;
+    public readonly array $data;
 
     public function __construct(public readonly string $root)
     {
@@ -52,6 +52,7 @@ final class App
         $this->headers();
 
         if ($path === 'admin' || str_starts_with($path, 'admin/')) {
+            require __DIR__ . '/Admin.php';
             (new Admin($this))->handle(substr($path, 6));
             return;
         }
@@ -103,9 +104,8 @@ final class App
 
     public function theme(): string
     {
-        $themes = $this->themes();
         $wanted = $this->data['site']['theme'];
-        return in_array($wanted, $themes, true) ? $wanted : ($themes[0] ?? 'paper');
+        return is_file($this->root . '/themes/' . $wanted . '.css') ? $wanted : 'paper';
     }
 
     /**
@@ -176,35 +176,35 @@ final class App
     {
         $site = $this->data['site'];
         $this->page('home', [
-            'title' => $site['title'] !== '' ? $site['title'] : 'Portfolio',
+            'slug' => '',
+            'title' => '',
             'description' => clip($site['intro'], 160),
             'canonical' => $this->absolute(),
             'image' => $this->data['entries'][0]['image'] ?? null,
-            'fresh' => !$this->auth->configured(),
+            'fresh' => $this->data['entries'] === [] && !$this->auth->configured(),
         ]);
     }
 
     private function item(string $slug): void
     {
-        foreach (['entries', 'pages'] as $kind) {
-            foreach ($this->data[$kind] as $index => $item) {
-                if ($item['slug'] !== $slug) {
-                    continue;
-                }
-                $this->page('item', [
-                    'title' => $item['title'],
-                    'description' => clip($item['summary'] !== '' ? $item['summary'] : $item['text'], 160),
-                    'canonical' => $this->absolute($slug),
-                    'image' => $item['image'],
-                    'item' => $item,
-                    'kind' => $kind,
-                    'previous' => $kind === 'entries' ? ($this->data['entries'][$index - 1] ?? null) : null,
-                    'next' => $kind === 'entries' ? ($this->data['entries'][$index + 1] ?? null) : null,
-                ]);
-                return;
-            }
+        $found = Store::find($this->data, 'slug', $slug);
+        if ($found === null) {
+            $this->page('404', ['slug' => null, 'title' => $this->t('not_found'), 'description' => '', 'canonical' => '', 'image' => null], 404);
+            return;
         }
-        $this->page('404', ['title' => $this->t('not_found'), 'description' => '', 'canonical' => '', 'image' => null], 404);
+        [$kind, $index] = $found;
+        $item = $this->data[$kind][$index];
+        $this->page('item', [
+            'slug' => $slug,
+            'title' => $item['title'],
+            'description' => clip($item['summary'] !== '' ? $item['summary'] : $item['text'], 160),
+            'canonical' => $this->absolute($slug),
+            'image' => $item['image'],
+            'item' => $item,
+            'kind' => $kind,
+            'previous' => $kind === 'entries' ? ($this->data['entries'][$index - 1] ?? null) : null,
+            'next' => $kind === 'entries' ? ($this->data['entries'][$index + 1] ?? null) : null,
+        ]);
     }
 
     private function robots(): void

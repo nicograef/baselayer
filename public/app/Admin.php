@@ -14,6 +14,8 @@ defined('BASELAYER') || exit;
  */
 final class Admin
 {
+    private bool $signedIn = false;
+
     public function __construct(private readonly App $app)
     {
     }
@@ -37,6 +39,7 @@ final class Admin
         }
         $auth = $this->app->auth;
         $auth->start();
+        $this->signedIn = $auth->loggedIn();
         $post = App::server('REQUEST_METHOD') === 'POST';
         if (!$post && !in_array(App::server('REQUEST_METHOD'), ['GET', 'HEAD'], true)) {
             http_response_code(405);
@@ -60,7 +63,7 @@ final class Admin
             $post && $path === 'setup' ? $this->setup() : $this->render('login', ['setup' => true, 'error' => null]);
             return;
         }
-        if (!$auth->loggedIn()) {
+        if (!$this->signedIn) {
             $post && $path === 'login' ? $this->login() : $this->render('login', ['setup' => false, 'error' => null]);
             return;
         }
@@ -88,7 +91,7 @@ final class Admin
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
         $vars += ['flash' => is_array($flash) ? $flash : null, 'csrf' => session_status() === PHP_SESSION_ACTIVE ? $this->app->auth->csrf() : ''];
-        echo $this->app->view('admin/layout', $vars + ['content' => $this->app->view('admin/' . $template, $vars), 'name' => $template]);
+        echo $this->app->view('admin/layout', $vars + ['content' => $this->app->view('admin/' . $template, $vars), 'name' => $template, 'signedIn' => $this->signedIn]);
     }
 
     private function redirect(string $path = ''): never
@@ -146,19 +149,6 @@ final class Admin
         exit;
     }
 
-    /** @return array{0: 'entries'|'pages', 1: int}|null */
-    private function find(string $id): ?array
-    {
-        foreach (['entries', 'pages'] as $kind) {
-            foreach ($this->app->data[$kind] as $index => $item) {
-                if ($item['id'] === $id) {
-                    return [$kind, $index];
-                }
-            }
-        }
-        return null;
-    }
-
     /**
      * @param 'entries'|'pages' $kind
      * @param Item $item
@@ -170,7 +160,7 @@ final class Admin
 
     private function edit(string $id): void
     {
-        $found = $this->find($id);
+        $found = Store::find($this->app->data, 'id', $id);
         if ($found === null) {
             $this->redirect();
         }
@@ -179,19 +169,19 @@ final class Admin
 
     private function save(): void
     {
-        $found = $this->find(self::post('id', 16));
+        $found = Store::find($this->app->data, 'id', self::post('id', 16));
         $kind = $found[0] ?? (self::post('kind', 10) === 'pages' ? 'pages' : 'entries');
         $old = $found === null ? null : $this->app->data[$kind][$found[1]];
         $link = self::post('link', 2000);
         $item = Store::item([
             'id' => $old['id'] ?? '',
+            'slug' => self::post('slug', 80),
             'title' => self::post('title', 200),
             'summary' => self::post('summary', 500, true),
             'text' => self::post('text', 20000, true),
             'link' => $link,
             'footer' => $kind === 'pages' && isset($_POST['footer']),
         ]);
-        $item['slug'] = Store::freeSlug($this->app->data, self::post('slug', 80), $item['title'], $item['id']);
         $item['image'] = $old['image'] ?? null;
 
         $error = match (true) {
@@ -218,8 +208,8 @@ final class Admin
             $item['image']['alt'] = self::post('alt', 300);
         }
 
-        $this->app->store->update('site', static function (array $raw) use ($kind, $item): array {
-            $data = Store::normalize($raw);
+        $this->app->store->changeSite(static function (array $data) use ($kind, $item): array {
+            $item['slug'] = Store::freeSlug($data, $item['slug'], $item['title'], $item['id']);
             foreach ($data[$kind] as $index => $existing) {
                 if ($existing['id'] === $item['id']) {
                     $data[$kind][$index] = $item;
@@ -241,14 +231,12 @@ final class Admin
     {
         $id = self::post('id', 16);
         $step = self::post('to', 4) === 'up' ? -1 : 1;
-        $this->app->store->update('site', static function (array $raw) use ($id, $step): array {
-            $data = Store::normalize($raw);
+        $this->app->store->changeSite(static function (array $data) use ($id, $step): array {
             foreach (['entries', 'pages'] as $kind) {
                 foreach ($data[$kind] as $index => $item) {
                     $other = $index + $step;
                     if ($item['id'] === $id && isset($data[$kind][$other])) {
-                        $data[$kind][$index] = $data[$kind][$other];
-                        $data[$kind][$other] = $item;
+                        $data[$kind] = array_values(array_replace($data[$kind], [$index => $data[$kind][$other], $other => $item]));
                         return $data;
                     }
                 }
@@ -260,11 +248,10 @@ final class Admin
 
     private function delete(): void
     {
-        $found = $this->find(self::post('id', 16));
+        $found = Store::find($this->app->data, 'id', self::post('id', 16));
         if ($found !== null) {
             $item = $this->app->data[$found[0]][$found[1]];
-            $this->app->store->update('site', static function (array $raw) use ($found, $item): array {
-                $data = Store::normalize($raw);
+            $this->app->store->changeSite(static function (array $data) use ($found, $item): array {
                 $data[$found[0]] = array_values(array_filter($data[$found[0]], static fn (array $i): bool => $i['id'] !== $item['id']));
                 return $data;
             });
@@ -277,14 +264,13 @@ final class Admin
     private function settings(): void
     {
         $theme = self::post('theme', 40);
-        $site = [
+        $site = Store::normalize(['site' => [
             'title' => self::post('title', 120),
             'intro' => self::post('intro', 5000, true),
             'lang' => self::post('lang', 5),
             'theme' => in_array($theme, $this->app->themes(), true) ? $theme : $this->app->theme(),
-        ];
-        $this->app->store->update('site', static fn (array $raw): array => Store::normalize(['site' => $site] + $raw));
-        $this->app->data = $this->app->store->site();
+        ]])['site'];
+        $this->app->store->changeSite(static fn (array $data): array => ['site' => $site] + $data);
         $this->flash('ok_saved');
         $this->redirect('settings');
     }

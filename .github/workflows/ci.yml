@@ -40,8 +40,9 @@ jobs:
           coverage: none
           tools: none
 
+      # PHPStan pins phpVersion 80300, so the newer versions run the tests without it.
       - name: Run the quality gate
-        run: make check
+        run: make ${{ matrix.php-version == '8.3' && 'check' || 'lint unit smoke' }}
 
   # The built-in server ignores .htaccess; this job runs the same test where the rules are in force.
   apache:

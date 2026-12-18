@@ -203,7 +203,7 @@ for i in 1 2 3 4 5 6 7 8; do
   curl -s -o "$WORK/burst$i" -c "$WORK/jar$i" "$BASE_URL/admin"
 done
 for i in 1 2 3 4 5 6 7 8; do
-  BURST="$(grep -o 'name="csrf" value="[a-f0-9]*"' "$WORK/burst$i" | head -1 | cut -d'"' -f4)"
+  BURST="$(BODY="$WORK/burst$i" csrf)"
   curl -s -o /dev/null -b "$WORK/jar$i" -d "csrf=$BURST" -d 'password=wrong wrong wrong' "$BASE_URL/admin/login" &
   PIDS+=($!)
 done

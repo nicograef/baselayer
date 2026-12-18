@@ -18,8 +18,6 @@ final class Store
 {
     private const GUARD = "<?php exit; ?>\n";
 
-    public const LANGS = ['de', 'en'];
-
     /** Slugs that would shadow a route or a folder. */
     public const RESERVED = ['admin', 'app', 'assets', 'data', 'media', 'themes', 'index'];
 
@@ -41,15 +39,10 @@ final class Store
         return is_writable($this->dir);
     }
 
-    public function exists(string $name): bool
-    {
-        return is_file($this->path($name));
-    }
-
     /** @return array<mixed> */
     public function read(string $name): array
     {
-        if (!$this->exists($name)) {
+        if (!is_file($this->path($name))) {
             return [];
         }
         $raw = file_get_contents($this->path($name));
@@ -115,6 +108,16 @@ final class Store
     }
 
     /**
+     * Read-modify-write of the site data, in the shape normalize() gives it.
+     *
+     * @param callable(Data): Data $change
+     */
+    public function changeSite(callable $change): void
+    {
+        $this->update('site', static fn (array $raw): array => $change(self::normalize($raw)));
+    }
+
+    /**
      * Brings stored or submitted data into the one shape the templates rely on.
      *
      * @param array<mixed> $raw
@@ -129,7 +132,7 @@ final class Store
             'site' => [
                 'title' => field($site['title'] ?? '', 120),
                 'intro' => field($site['intro'] ?? '', 5000, true),
-                'lang' => in_array($lang, self::LANGS, true) ? $lang : 'de',
+                'lang' => isset(STRINGS[$lang]) ? $lang : 'de',
                 'theme' => preg_match('/^[\w-]+$/', $theme) === 1 ? $theme : 'paper',
             ],
             'entries' => [],
@@ -205,6 +208,25 @@ final class Store
             $slug = $base . '-' . $n;
         }
         return $slug;
+    }
+
+    /**
+     * Kind and index of the first entry or page whose $field equals $value.
+     *
+     * @param Data $data
+     * @param 'id'|'slug' $field
+     * @return array{'entries'|'pages', int}|null
+     */
+    public static function find(array $data, string $field, string $value): ?array
+    {
+        foreach (['entries', 'pages'] as $kind) {
+            foreach ($data[$kind] as $index => $item) {
+                if ($item[$field] === $value) {
+                    return [$kind, $index];
+                }
+            }
+        }
+        return null;
     }
 
     private function path(string $name): string

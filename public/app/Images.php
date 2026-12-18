@@ -36,11 +36,6 @@ final class Images
         return max(1, intdiv(min($limits), 1024 * 1024));
     }
 
-    public static function supported(): bool
-    {
-        return function_exists('imagewebp') && function_exists('imagecreatefromjpeg');
-    }
-
     /**
      * @param mixed $file one entry of $_FILES
      * @return Image|string|null the stored image, an error key for t(), or null when no file was sent
@@ -57,7 +52,7 @@ final class Images
         if ($file['error'] !== UPLOAD_ERR_OK || !is_string($tmp) || !is_uploaded_file($tmp)) {
             return 'err_image_upload';
         }
-        if (!self::supported()) {
+        if (!function_exists('imagewebp') || !function_exists('imagecreatefromjpeg')) {
             return 'err_image_gd';
         }
         if (filesize($tmp) > self::MAX_BYTES) {
@@ -96,14 +91,9 @@ final class Images
         }
         foreach ($targets as $target) {
             $scaled = $target === $width ? $source : imagescale($source, $target, -1, IMG_BICUBIC);
-            if ($scaled === false) {
-                $this->delete(['id' => $id, 'widths' => $targets]);
-                return 'err_image_write';
-            }
-            imagealphablending($scaled, false);
-            imagesavealpha($scaled, true);
             $path = $this->path($id, $target);
-            $ok = imagewebp($scaled, $path . '.tmp', self::QUALITY) && rename($path . '.tmp', $path);
+            $ok = $scaled !== false && imagealphablending($scaled, false) && imagesavealpha($scaled, true)
+                && imagewebp($scaled, $path . '.tmp', self::QUALITY) && rename($path . '.tmp', $path);
             if (!$ok) {
                 @unlink($path . '.tmp');
                 $this->delete(['id' => $id, 'widths' => $targets]);

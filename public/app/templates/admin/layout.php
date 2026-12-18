@@ -10,10 +10,10 @@ defined('BASELAYER') || exit;
  * @var App $app
  * @var string $content
  * @var string $name
+ * @var bool $signedIn
  * @var string $csrf
  * @var array{text: string, error: bool}|null $flash
  */
-$signedIn = !in_array($name, ['login', 'message'], true);
 ?>
 <!doctype html>
 <html lang="<?= e($app->data['site']['lang']) ?>">

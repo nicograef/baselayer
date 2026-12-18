@@ -13,7 +13,7 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 header_remove('X-Powered-By');
 
-foreach (['helpers', 'lang', 'Store', 'Images', 'Auth', 'App', 'Admin'] as $file) {
+foreach (['helpers', 'lang', 'Store', 'Images', 'Auth', 'App'] as $file) {
     require __DIR__ . '/' . $file . '.php';
 }
 

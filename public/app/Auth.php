@@ -25,7 +25,7 @@ final class Auth
 
     public function configured(): bool
     {
-        return $this->hash() !== '';
+        return $this->stored('hash') !== '';
     }
 
     /**
@@ -34,9 +34,9 @@ final class Auth
      */
     public function setupCode(): string
     {
-        $code = $this->store->read('auth')['setup'] ?? null;
-        if (!is_string($code)) {
-            $this->store->update('auth', static function (array $auth): array {
+        $code = $this->stored('setup');
+        if ($code === '') {
+            $this->store->update('auth', static function (array $auth) use (&$code): array {
                 if (!is_string($auth['setup'] ?? null)) {
                     $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
                     $auth['setup'] = '';
@@ -44,11 +44,11 @@ final class Auth
                         $auth['setup'] .= ($i > 0 && $i % 4 === 0 ? '-' : '') . $alphabet[random_int(0, 31)];
                     }
                 }
+                $code = $auth['setup'];
                 return $auth;
             });
-            $code = $this->store->read('auth')['setup'] ?? '';
         }
-        return is_string($code) ? $code : '';
+        return $code;
     }
 
     public function setupCodeValid(string $given): bool
@@ -126,7 +126,7 @@ final class Auth
      */
     public function attempt(string $password, string $ip): string
     {
-        $key = hash_hmac('sha256', $ip, $this->secret());
+        $key = hash_hmac('sha256', $ip, $this->stored('secret'));
         $now = time();
         $locked = false;
         $this->store->update('throttle', static function (array $all) use ($key, $now, &$locked): array {
@@ -154,20 +154,16 @@ final class Auth
 
     public function verify(string $password): bool
     {
-        return strlen($password) <= self::MAX_LENGTH && password_verify($password, $this->hash());
+        return strlen($password) <= self::MAX_LENGTH && password_verify($password, $this->stored('hash'));
     }
 
     public function logout(): void
     {
         $_SESSION = [];
         session_destroy();
-        setcookie((string) session_name(), '', [
-            'expires' => 1,
-            'path' => $this->cookiePath,
-            'secure' => $this->https,
-            'httponly' => true,
-            'samesite' => 'Strict',
-        ]);
+        $params = session_get_cookie_params();
+        unset($params['lifetime']);
+        setcookie((string) session_name(), '', ['expires' => 1] + $params);
     }
 
     public function csrf(): string
@@ -193,20 +189,14 @@ final class Auth
         $_SESSION = ['key' => $this->fingerprint(), 'since' => time(), 'seen' => time()];
     }
 
-    private function hash(): string
+    private function stored(string $key): string
     {
-        $hash = $this->store->read('auth')['hash'] ?? '';
-        return is_string($hash) ? $hash : '';
-    }
-
-    private function secret(): string
-    {
-        $secret = $this->store->read('auth')['secret'] ?? '';
-        return is_string($secret) ? $secret : '';
+        $value = $this->store->read('auth')[$key] ?? '';
+        return is_string($value) ? $value : '';
     }
 
     private function fingerprint(): string
     {
-        return hash_hmac('sha256', $this->hash(), $this->secret());
+        return hash_hmac('sha256', $this->stored('hash'), $this->stored('secret'));
     }
 }

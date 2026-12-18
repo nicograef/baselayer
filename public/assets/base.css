@@ -8,6 +8,12 @@ h1, h2, p, ul, figure { margin: 0; }
 .entries { list-style: none; padding: 0; }
 a { color: inherit; }
 .entry-card { display: block; text-decoration: none; }
+.entry-card img { width: 100%; }
+.item-text p + p, .item-text h2 + p { margin-top: 1em; }
+.pager { display: flex; justify-content: space-between; gap: 2rem; padding: 1.5rem 0; }
+.pager a { text-decoration: none; max-width: 45%; }
+.pager span { display: block; }
+.pager [rel=next] { margin-left: auto; text-align: right; }
 .skip { position: absolute; left: -999rem; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 1; padding: .5rem 1rem; background: Canvas; color: CanvasText; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

@@ -73,14 +73,11 @@ function safe_url(string $url): string
     if ($url === '' || preg_match('/[\s<>"\'\\\\]/', $url) === 1) {
         return '';
     }
-    if (preg_match('~^(mailto:[^@:/]+@[^@:/]+\.[^@:/]+|tel:\+?[0-9()/-]+)$~i', $url) === 1) {
-        return $url;
-    }
     if (preg_match('~^[a-z][a-z0-9+.-]*:~i', $url) !== 1) {
         $url = (str_contains($url, '@') && !str_contains($url, '/') ? 'mailto:' : 'https://') . $url;
-        if (str_starts_with($url, 'mailto:')) {
-            return safe_url($url);
-        }
+    }
+    if (preg_match('~^(mailto:[^@:/]+@[^@:/]+\.[^@:/]+|tel:\+?[0-9()/-]+)$~i', $url) === 1) {
+        return $url;
     }
     if (preg_match('~^https?://[^/]+\.[^/]+~i', $url) !== 1 || filter_var($url, FILTER_VALIDATE_URL) === false) {
         return '';

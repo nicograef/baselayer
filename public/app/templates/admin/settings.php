@@ -12,6 +12,7 @@ defined('BASELAYER') || exit;
  * @var string $csrf
  */
 $site = $app->data['site'];
+$current = $app->theme();
 ?>
 <h1><?= e($app->t('settings')) ?></h1>
 <form method="post" action="<?= e($app->url('admin/settings')) ?>">
@@ -27,7 +28,7 @@ $site = $app->data['site'];
   <fieldset>
     <legend><?= e($app->t('s_theme')) ?></legend>
 <?php foreach ($app->themes() as $theme) : ?>
-    <label class="check"><input type="radio" name="theme" value="<?= e($theme) ?>"<?= $theme === $app->theme() ? ' checked' : '' ?>> <?= e(ucfirst($theme)) ?></label>
+    <label class="check"><input type="radio" name="theme" value="<?= e($theme) ?>"<?= $theme === $current ? ' checked' : '' ?>> <?= e(ucfirst($theme)) ?></label>
 <?php endforeach; ?>
   </fieldset>
 
