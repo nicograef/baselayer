@@ -74,7 +74,9 @@ final class Store
         }
         chmod($tmp, 0600);
         if (is_file($path)) {
+            // copy() applies the umask; the backup holds the same secrets as the file.
             @copy($path, $this->path($name . '.bak'));
+            @chmod($this->path($name . '.bak'), 0600);
         }
         if (!rename($tmp, $path)) {
             @unlink($tmp);

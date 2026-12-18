@@ -1,5 +1,5 @@
 # Baselayer: only stylesheets and processed images are served as files.
-# Every other request, including app/ and data/, goes to index.php.
+# Every other request goes to index.php; app/ and data/ deny access.
 Options -Indexes
 AddDefaultCharset utf-8
 AddType image/webp .webp

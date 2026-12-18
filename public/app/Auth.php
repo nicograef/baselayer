@@ -60,9 +60,6 @@ final class Auth
 
     public function start(): void
     {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            return;
-        }
         // Own folder: the shared default is readable by other accounts on many hosts, and Debian never cleans a custom one.
         session_save_path($this->store->dir . '/sessions');
         ini_set('session.use_strict_mode', '1');

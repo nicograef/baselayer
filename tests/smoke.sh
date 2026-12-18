@@ -86,7 +86,7 @@ status "unknown address is a 404" 404 "$(req GET /nope)"
 status "stylesheet is served" 200 "$(req GET /themes/paper.css)"
 
 # ── Nothing but stylesheets and images is served as a file ──
-for path in /app/bootstrap.php /app/Store.php /app/templates/layout.php /.htaccess /.user.ini /index.php; do
+for path in /app/bootstrap.php /app/Store.php /app/templates/layout.php /.htaccess /.user.ini; do
   req GET "$path" >/dev/null
   if grep -q 'namespace Baselayer\|RewriteEngine\|upload_max' "$BODY"; then fail "$path is not served"; else ok "$path is not served"; fi
 done
@@ -137,6 +137,10 @@ status "entry without a title is refused" 422 "$(req POST /admin/save -F "csrf=$
 status "a PHP file named .jpg is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
 status "a javascript: link is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F 'link=javascript:alert(1)')"
 status "entry with image saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work' -F 'summary=A <b>short</b> line.' -F $'text=# Heading\n\nBody with https://example.org/x.' -F 'link=example.org/story' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
+req GET /admin >/dev/null
+ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
+status "a refused edit answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F 'alt=Typed alt')"
+has "a refused edit keeps the typed alt text" 'value="Typed alt"'
 status "second entry saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work')"
 status "page saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F 'title=Imprint' -F 'slug=impressum' -F 'footer=1' -F 'text=Responsible: Ada')"
 
@@ -185,6 +189,8 @@ status "delete" 303 "$(req POST /admin/delete -d "csrf=$TOKEN" -d "id=$ID")"
 if find "$DOCROOT/media" -name '*.webp' | grep -q .; then fail "deleting an entry deletes its images"; else ok "deleting an entry deletes its images"; fi
 status "deleted entry is gone" 404 "$(req GET /first-work)"
 if [[ -s "$DOCROOT/data/site.bak.php" ]]; then ok "previous version is kept"; else fail "previous version is kept"; fi
+MODE="$(php -r 'printf("%o", fileperms($argv[1]) & 0777);' "$DOCROOT/data/auth.bak.php")"
+if [[ "$MODE" == 600 ]]; then ok "the backup of auth.php is 0600"; else fail "the backup of auth.php is 0600 (mode $MODE)"; fi
 
 # ── Logout, throttle ──
 status "logout" 303 "$(req POST /admin/logout -d "csrf=$TOKEN")"

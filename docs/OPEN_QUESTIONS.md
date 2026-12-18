@@ -21,7 +21,7 @@ Delete an entry once it is decided and the decision lives in the PRD, the plan o
 | --- | --- | --- |
 | 8 | The repository is private; this session could only create a private one. When may it become public? The release attestation needs a public repository. | Private. Phase 1 of the plan waits for the go. |
 | 9 | Is the copyright line "Nico Gräf" in `LICENSE` right? | As written. |
-| 10 | The repositories `website` and `joshuakocher` pin `shivammathur/setup-php` with the comment `# v2`. The pinned commit is release 2.40.0, and zizmor reports the mismatch. Fix it there too? | Fixed in Baselayer only. |
+| 10 | The repository `website` pins `shivammathur/setup-php` with the comment `# v2`. The pinned commit is release 2.40.0, and zizmor reports the mismatch. Fix it there too? | Fixed in Baselayer only. |
 
 ## Pilot sites
 

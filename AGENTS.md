@@ -23,7 +23,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - No dependency: no Composer, no npm, no JavaScript, no web font, no CDN, no vendored library.
 - PHP 8.3 is the minimum. Use no language feature newer than 8.3; CI runs 8.3 to 8.6.
 - Every PHP file under `public/app/` starts with `defined('BASELAYER') || exit;`.
-- All output goes through `e()`. User text is rendered by `render_text()` or `inline()` only.
+- All output goes through `e()`. Text and intro are rendered by `render_text()` only.
 - A link target passes `safe_url()` before it is stored or printed.
 - Every state change is a POST that `Admin::handle()` checks for a CSRF token.
 - Data files in `data/` are written through `Store`, which adds the exit guard and writes atomically.
@@ -35,7 +35,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 
 ## Checks
 
-- `make check` is the gate: lint, PHPStan level max, unit tests, the smoke test and the docs scan.
+- `make check` is the gate: lint, PHPStan level max, unit tests and the smoke test. Locally with a handbook clone it adds the docs scan.
 - `make apache` needs root and Apache with mod_php. Run it after any change to `.htaccess` or routing.
 - A security rule gets a check in `tests/smoke.sh`: the request that must fail, and its status.
 - Bump `VERSION` in `public/app/bootstrap.php` and tag `v<version>`; the release workflow builds the zip.

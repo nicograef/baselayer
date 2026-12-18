@@ -21,7 +21,7 @@ function e(string $text): string
     return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
 }
 
-/** Reads a string field from untrusted input: trimmed, control characters removed, cut to $max bytes. */
+/** Reads a string field from untrusted input: trimmed, control characters removed, cut to $max characters. */
 function field(mixed $value, int $max, bool $multiline = false): string
 {
     if (!is_string($value) || preg_match('//u', $value) !== 1) {
@@ -30,13 +30,7 @@ function field(mixed $value, int $max, bool $multiline = false): string
     $value = str_replace(["\r\n", "\r"], "\n", $value);
     $value = (string) preg_replace($multiline ? '/[^\P{Cc}\n]/u' : '/\p{Cc}/u', '', $value);
     $value = trim($value);
-    if (strlen($value) > $max) {
-        $value = substr($value, 0, $max);
-        if (preg_match('//u', $value) !== 1) {
-            $value = (string) preg_replace('/[\xC0-\xFF][\x80-\xBF]*$/', '', $value);
-        }
-    }
-    return $value;
+    return preg_match('/^.{0,' . $max . '}/us', $value, $m) === 1 ? $m[0] : $value;
 }
 
 /** First $chars characters of the text without its markup, on one line, for meta descriptions. */
@@ -85,7 +79,7 @@ function safe_url(string $url): string
     return $url;
 }
 
-/** Host of a link without "www.", as the fallback link label. */
+/** Host of a link without "www.", shown as the link's label. */
 function link_host(string $url): string
 {
     if (preg_match('~^mailto:(.+)$~i', $url, $m) === 1 || preg_match('~^tel:(.+)$~i', $url, $m) === 1) {

@@ -10,7 +10,6 @@ defined('BASELAYER') || exit;
  * Routes a request and renders the public site.
  *
  * @phpstan-import-type Image from Types
- * @phpstan-import-type Item from Types
  * @phpstan-import-type Data from Types
  */
 final class App
@@ -123,7 +122,7 @@ final class App
      * @param Image $image
      * @param string $sizes the CSS width the image is shown at, for the browser's srcset choice
      */
-    public function img(array $image, string $fallbackAlt, string $sizes, bool $lazy = true): string
+    public function img(array $image, string $fallbackAlt, string $sizes, bool $lazy): string
     {
         $srcset = [];
         foreach ($image['widths'] as $width) {

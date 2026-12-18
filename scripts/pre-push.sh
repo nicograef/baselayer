@@ -7,7 +7,7 @@
 #
 # What it does:
 #   1. Reads the pushed lines. Only a line that updates a PROTECTED ref takes the gate;
-#      a branch, a tag or a delete pushes at once, and CI checks it.
+#      a branch, a tag or a delete pushes at once.
 #   2. Skips the gate for a commit `make check` stamped green on a clean tree.
 #   3. Clears the repository variables git exports to hooks. From a linked worktree
 #      GIT_DIR is set, and a test's `git -C <tmp> init` would act on this repo.

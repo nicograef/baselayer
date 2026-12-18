@@ -67,7 +67,7 @@ $same(
 
 $same('field strips control characters and trims', field(" a\x00b\tc\r\n ", 10), 'abc');
 $same('field keeps newlines when multiline', field("a\r\nb", 10, true), "a\nb");
-$same('field cuts on a character boundary', field('aää', 4), 'aä');
+$same('field cuts to characters, not bytes', field('aää', 2), 'aä');
 $same('field refuses non-strings', field(['x'], 10), '');
 $same('field refuses invalid UTF-8', field("a\xff", 10), '');
 

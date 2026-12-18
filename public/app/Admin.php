@@ -10,7 +10,6 @@ defined('BASELAYER') || exit;
  * The admin area under /admin. Every change is a POST with a CSRF token, followed by a redirect.
  *
  * @phpstan-import-type Item from Types
- * @phpstan-import-type Data from Types
  */
 final class Admin
 {
@@ -182,7 +181,12 @@ final class Admin
             'link' => $link,
             'footer' => $kind === 'pages' && isset($_POST['footer']),
         ]);
+        // The alt text is set before validation, so a refused form shows what was typed.
+        $alt = self::post('alt', 300);
         $item['image'] = $old['image'] ?? null;
+        if ($item['image'] !== null) {
+            $item['image']['alt'] = $alt;
+        }
 
         $error = match (true) {
             $item['title'] === '' => 'err_title',
@@ -200,12 +204,9 @@ final class Admin
             return;
         }
         if (is_array($upload)) {
-            $item['image'] = $upload;
+            $item['image'] = ['alt' => $alt] + $upload;
         } elseif (isset($_POST['removeImage'])) {
             $item['image'] = null;
-        }
-        if ($item['image'] !== null) {
-            $item['image']['alt'] = self::post('alt', 300);
         }
 
         $this->app->store->changeSite(static function (array $data) use ($kind, $item): array {

@@ -34,13 +34,13 @@ Uploaded images are scaled and converted to WebP. The design is one of a few CSS
 - **Runtime**: PHP 8.3 or newer with GD (WebP), on Apache with `mod_rewrite`. CI runs 8.3 to 8.6.
 - **No dependencies**: no Composer, no npm, no JavaScript, no web fonts, no CDN.
 - **Layout**: the uploaded folder is the web root or a subfolder of it. Code sits in `app/`.
-- **Request path**: `.htaccess` serves only theme and asset stylesheets and `media/*.webp` as files. Everything else reaches one front controller.
+- **Request path**: `.htaccess` serves only theme and asset stylesheets and `media/*.webp` as files. Everything else reaches one front controller; `app/` and `data/` answer 403.
 - **Persistence**: one JSON document for the site, written atomically under a lock, with the previous version kept. JSON was chosen over SQLite: it needs no extension, and it is readable and restorable by FTP.
 - **Data at rest**: data files are `.php` files that start with an exit guard, in a folder that denies web access. A server that ignores `.htaccess` still prints nothing.
 - **Content model**: a site (title, intro, language, theme), ordered entries and ordered pages. Entry and page share one shape: slug, title, summary, text, link, image, footer flag.
 - **URLs**: every entry and page has its own address `/<slug>`. Slugs are editable, so old WordPress addresses stay valid.
 - **Text format**: plain text. A blank line starts a paragraph, `# ` a heading, `[label](url)` a link. Bare addresses become links. No HTML input.
-- **Images**: JPEG, PNG or WebP in; WebP out at 480, 960 and 1920 px wide, never upscaled. The original is not kept, which drops metadata. File names are random.
+- **Images**: JPEG, PNG or WebP in. WebP out at 480, 960 and 1920 px wide, or the image's own width below 1920. Never upscaled. The original is not kept, which drops metadata. File names are random.
 - **Themes**: all themes share one HTML. A theme is one CSS file, so a theme holds no executable code. Three ship: paper, gallery, mono. Light and dark follow the system.
 - **Auth**: one password, hashed with Argon2id (bcrypt where missing). The first visit to `/admin` sets it with a setup code read from the auth file by FTP. Deleting the auth file resets it.
 - **Sessions**: only under `/admin`; cookie `Secure`, `HttpOnly`, `SameSite=Strict`; stored in the data folder; idle and absolute timeouts. A password change ends other sessions.
@@ -55,7 +55,7 @@ Uploaded images are scaled and converted to WebP. The design is one of a few CSS
 - Unit tests cover the pure functions a caller relies on: slugs, link validation, the text format, data normalisation.
 - One end-to-end test drives the built-in server over HTTP: setup, login, upload, save, reorder, delete, public pages, headers.
 - The same test asserts that `app/` and `data/` are not served and that a wrong CSRF token is refused.
-- PHPStan at level max and `php -l` gate every push. actionlint and zizmor gate the workflows.
+- PHPStan at level max and `php -l` gate every push to main and every pull request. actionlint and zizmor gate the workflows.
 - The `.htaccess` rules are checked once against a real Apache; the built-in server cannot run them.
 
 ## Out of Scope

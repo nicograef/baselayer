@@ -3,7 +3,7 @@
 A minimal portfolio website in one folder of PHP files. No database, no dependencies, no JavaScript.
 
 Baselayer is for sites that change once a month: an image, a title, a short text, a link.
-The owner edits in plain forms under `/admin`. Uploaded images become WebP in three sizes.
+The owner edits in plain forms under `/admin`. Uploaded images become WebP in up to three sizes.
 
 ## Requirements
 
@@ -32,7 +32,7 @@ Dot files such as `.htaccess` must be uploaded too; some FTP programs hide them.
 | Change the password | `/admin/settings` |
 
 Text fields take plain text. A blank line starts a paragraph and `# ` at the start of a line a heading.
-`[label](https://example.org)` makes a link. Web and mail addresses become links by themselves.
+`[label](https://example.org)` makes a link. Addresses starting with `https://` and mail addresses become links by themselves.
 
 ## Maintain
 
@@ -58,8 +58,8 @@ An update overwrites the shipped themes, so keep changes in your own file.
 | --- | --- |
 | No third-party code | Nothing is installed, loaded from a CDN or fetched at runtime. |
 | No scripts | The CSP is `default-src 'none'` with own images and styles only. |
-| Whitelisted files | `.htaccess` serves stylesheets and `media/*.webp`. Every other request reaches `index.php`. |
-| Guarded data | Files in `data/` are `.php` files that exit on their first line, in a folder that denies access. |
+| Whitelisted files | `.htaccess` serves stylesheets and `media/*.webp`. Every other request reaches `index.php`; `app/` and `data/` answer 403. |
+| Guarded data | Data files in `data/` are `.php` files that exit on their first line, in a folder that denies access. |
 | Re-encoded uploads | An upload is decoded and written as new WebP files. The original and its metadata are dropped. |
 | Password | Argon2id, or bcrypt where PHP lacks it. Five failed logins lock an address for 15 minutes. |
 | Session | Only under `/admin`. The cookie is `Secure`, `HttpOnly` and `SameSite=Strict`. |
