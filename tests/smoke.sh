@@ -18,7 +18,7 @@ HEAD="$WORK/head"
 SERVER_PID=""
 FAILED=0
 APACHE=0
-# The fixture theme of "Theme folder", below the served folder.
+# The fixture theme of "Theme folder" below the served folder, then three scripts outside it.
 FIXTURE=(themes/fixture.css themes/fixture themes/script.js assets/script.js assets/stray.js)
 
 cleanup() {
@@ -325,8 +325,7 @@ defined('BASELAYER') || exit;
 PHP
 php -r 'imagewebp(imagecreatetruecolor(8, 8), $argv[1]);' "$DOCROOT/themes/fixture/logo.webp"
 # The one script and six files the whitelist must not serve.
-STRAY=(assets/stray.js themes/script.js assets/script.js themes/fixture/other.js themes/fixture/sub/script.js themes/fixture/notes.txt)
-for file in themes/fixture/script.js "${STRAY[@]}"; do
+for file in themes/fixture/{script.js,other.js,sub/script.js,notes.txt} "${FIXTURE[@]:2}"; do
   printf '// fixture\n' >"$DOCROOT/$file"
 done
 # Under Apache the test runs as root: www-data needs to read the files and enter the folders.
