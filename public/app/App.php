@@ -7,8 +7,6 @@ namespace Baselayer;
 defined('BASELAYER') || exit;
 
 /**
- * Routes a request and renders the public site.
- *
  * @phpstan-import-type Image from Types
  * @phpstan-import-type Item from Types
  * @phpstan-import-type Data from Types

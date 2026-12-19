@@ -1,7 +1,5 @@
 <?php
 
-// Unit tests for the pure functions. Run: php tests/unit.php
-
 declare(strict_types=1);
 
 namespace Baselayer;

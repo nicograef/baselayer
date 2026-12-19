@@ -2,7 +2,6 @@
 /public/data/
 /public/media/
 
-# Tool downloads and build output
 /tmp/
 /dist/
 

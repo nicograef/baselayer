@@ -88,14 +88,7 @@ Report a vulnerability through the repository's private "Report a vulnerability"
 
 ## Develop
 
-`make help` lists every target. The gate needs PHP with GD, `curl` and `make`, nothing else.
-
-| Command | Does |
-| --- | --- |
-| `make dev` | Serves `public/` on `http://localhost:8080`. |
-| `make check` | Lint, PHPStan at level max, unit tests and the end-to-end test. |
-| `make apache` | Runs the end-to-end test on a real Apache, where `.htaccess` is in force. |
-| `make dist` | Builds the release zip from the committed `public/`. |
+`make help` lists every target; `make check` is the gate. It needs PHP with GD, `curl` and `make`, nothing else.
 
 ## Licence
 
