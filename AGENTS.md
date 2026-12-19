@@ -18,7 +18,6 @@ Fewer features is the product: a change that adds an option needs a reason a por
 | `public/data/`, `public/media/` | Written at runtime, git-ignored, never part of a release. |
 | `tests/unit.php` | Pure functions. |
 | `tests/smoke.sh` | End to end over HTTP. `tests/apache.sh` runs it on a real Apache. |
-| `docs/prds/` | The decisions and their reasons. |
 
 ## Rules
 
@@ -41,6 +40,8 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - Theme files are whitelisted one folder deep: `script.js` and `.webp` only, addressed through `App::asset()` only.
 - The theme interface is the template variables and the public methods of `App`. A change to them is named as breaking in the commit.
 - Interface text is German and English. Code, comments and docs are English.
+- Deliberately not built: several users, drafts, tags, search, entry galleries, video, embeds, an installer, an updater, plugins, a theme upload.
+- Behind a TLS proxy all visitors may share one address and so one login lock. This is accepted.
 
 ## Checks
 

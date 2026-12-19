@@ -97,8 +97,6 @@ Report a vulnerability through the repository's private "Report a vulnerability"
 | `make apache` | Runs the end-to-end test on a real Apache, where `.htaccess` is in force. |
 | `make dist` | Builds the release zip from the committed `public/`. |
 
-Design decisions live in [docs/prds/prd-baselayer.md](docs/prds/prd-baselayer.md).
-
 ## Licence
 
 [MIT](LICENSE). The fonts in `public/assets/fonts/` are under the SIL Open Font License 1.1.

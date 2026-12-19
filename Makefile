@@ -47,7 +47,7 @@ check: lint stan unit smoke check-docs  ## The full gate: lint, PHPStan, unit, s
 check-ci:      ## actionlint over .github/workflows (needs Docker)
 	docker run --rm --network none --user "$$(id -u):$$(id -g)" -v "$(CURDIR):/repo:ro" -w /repo $(ACTIONLINT_IMAGE) -color
 
-DOCS := README.md AGENTS.md $(wildcard docs/*.md docs/*/*.md)
+DOCS := README.md AGENTS.md $(wildcard docs/*.md)
 HANDBOOK ?= $(HOME)/r/handbook
 
 check-docs:    ## Prose caps of the docs (needs a handbook clone at HANDBOOK; skipped without one)
