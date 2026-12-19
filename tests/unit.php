@@ -72,6 +72,8 @@ $same('field refuses non-strings', field(['x'], 10), '');
 $same('field refuses invalid UTF-8', field("a\xff", 10), '');
 
 $same('clip shortens with an ellipsis', clip("one  two\nthree", 7), 'one two…');
+$same('clip cuts between words', clip('one two three', 9), 'one two…');
+$same('clip cuts a single long word', clip('abcdefghij', 4), 'abcd…');
 $same('clip drops the text markup', clip("# Hi\nSee [this](https://example.org) & 'that'", 160), "Hi See this & 'that'");
 
 $data = Store::normalize([

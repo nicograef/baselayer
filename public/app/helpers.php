@@ -51,7 +51,7 @@ function field(mixed $value, int $max, bool $multiline = false): string
     return preg_match('/^.{0,' . $max . '}/us', $value, $m) === 1 ? $m[0] : $value;
 }
 
-/** First $chars characters of the text without its markup, on one line, for meta descriptions. */
+/** The text without its markup, on one line and cut after the last whole word within $chars, for meta descriptions. */
 function clip(string $text, int $chars): string
 {
     $text = html_entity_decode(strip_tags(render_text($text)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -59,7 +59,9 @@ function clip(string $text, int $chars): string
     if (preg_match('/^.{0,' . $chars . '}/us', $text, $m) !== 1 || $m[0] === $text) {
         return $text;
     }
-    return rtrim($m[0]) . '…';
+    // A cut inside a word steps back to the word's start, unless the text is one long word.
+    $cut = preg_match('/^\s/u', substr($text, strlen($m[0]))) === 1 ? $m[0] : (string) preg_replace('/\s+\S*$/u', '', $m[0]);
+    return rtrim($cut !== '' ? $cut : $m[0], " \t,;:–-") . '…';
 }
 
 function slugify(string $text): string
