@@ -44,6 +44,8 @@ const STRINGS = [
         'settings' => 'Einstellungen',
 
         'f_title' => 'Titel',
+        'f_info' => 'Infozeile',
+        'f_info_help' => 'Steht über dem Titel. Zum Beispiel „GEO · Juni 2025“ oder „Öl auf Leinwand, 2024“.',
         'f_summary' => 'Kurzbeschreibung',
         'f_summary_help' => 'Ein, zwei Sätze. Steht in der Übersicht unter dem Titel.',
         'f_text' => 'Text',
@@ -155,6 +157,8 @@ const STRINGS = [
         'settings' => 'Settings',
 
         'f_title' => 'Title',
+        'f_info' => 'Info line',
+        'f_info_help' => 'Shown above the title. For example “GEO · June 2025” or “Oil on canvas, 2024”.',
         'f_summary' => 'Summary',
         'f_summary_help' => 'One or two sentences. Shown below the title in the overview.',
         'f_text' => 'Text',

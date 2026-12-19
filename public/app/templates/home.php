@@ -40,6 +40,9 @@ $site = $app->data['site'];
 
 <?php endif; ?>
       <div class="entry-body">
+<?php if ($entry['info'] !== '') : ?>
+        <p class="entry-info"><?= e($entry['info']) ?></p>
+<?php endif; ?>
         <h2><?= e($entry['title']) ?></h2>
 <?php if ($entry['summary'] !== '') : ?>
         <p><?= nl2br(e($entry['summary']), false) ?></p>

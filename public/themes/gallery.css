@@ -38,6 +38,7 @@ body { background: var(--bg); color: var(--fg); font: 1rem/1.6 var(--text); }
 .item-page .item-header { padding-top: 2rem; }
 .item h1 { font-size: 1.6rem; line-height: 1.25; }
 .item-page h1 { font-size: 2.2rem; }
+.item-info { margin-bottom: .35rem; color: var(--muted); font-size: .9rem; }
 .item-summary { margin-top: .35rem; color: var(--muted); }
 .item-text { margin-top: 1.5rem; }
 .item-text h2 { margin-top: 2em; font-size: 1.15rem; }

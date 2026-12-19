@@ -31,12 +31,14 @@ body { background: var(--bg); color: var(--fg); font: 1.125rem/1.65 var(--text);
 .entry h2 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -.01em; }
 .entry-card:hover h2 { color: var(--accent); }
 .entry p { margin-top: .5rem; color: var(--muted); font-size: 1rem; line-height: 1.55; }
+.entry .entry-info { margin-top: 0; }
 @media (min-width: 40em) {
   .entry:not(.entry-plain) .entry-card { grid-template-columns: 15rem 1fr; }
 }
 
 .item { padding: 3rem 0; }
 .item h1 { font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1.1; letter-spacing: -.02em; }
+.item-info { margin-bottom: .5rem; color: var(--muted); font: 1rem/1.4 var(--sans); }
 .item-summary { margin-top: 1rem; font-size: 1.3rem; line-height: 1.45; color: var(--muted); }
 .item-image { margin: 2rem 0; }
 .item-image img { width: 100%; border-radius: 2px; }

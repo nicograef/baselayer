@@ -94,6 +94,11 @@ $same('normalize slugifies', $data['entries'][0]['slug'], 'a-b');
 $same('normalize drops an unsafe link', $data['entries'][0]['link'], '');
 $same('normalize drops an image with a path as id', $data['entries'][0]['image'], null);
 
+$same('item cuts the info line to one line and 120 characters', Store::item(['info' => " a\nb\t" . str_repeat('ä', 130)])['info'], 'ab' . str_repeat('ä', 118));
+$same('item has no info line by default', Store::item([])['info'], '');
+$same('item keeps a change time', Store::item(['updated' => 1750000000])['updated'], 1750000000);
+$same('item has no change time by default', [Store::item([])['updated'], Store::item(['updated' => -5])['updated'], Store::item(['updated' => '1750000000'])['updated']], [0, 0, 0]);
+
 $same('hex_color lowers a colour', hex_color('#AbCdEf'), '#abcdef');
 $same('hex_color refuses CSS', hex_color('#fff;}body{'), '');
 $same('mix blends two colours', mix('#000000', '#ffffff', .5), '#808080');

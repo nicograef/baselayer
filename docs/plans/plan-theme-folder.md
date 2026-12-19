@@ -105,11 +105,11 @@ Smoke: "entry with image saves" also sends `info=GEO · June <2025>`. "page save
 
 ### Acceptance criteria
 
-- [ ] `make lint stan unit` exits 0.
-- [ ] `grep -cF -e 'item cuts the info line to one line and 120 characters' -e 'item has no info line by default' -e 'item keeps a change time' -e 'item has no change time by default' tests/unit.php` prints 4.
-- [ ] `VERBOSE=1 bash tests/smoke.sh | grep -cF -e 'PASS: info line shows on the start page' -e 'PASS: info line shows on the entry page' -e 'PASS: a page stores no info line' -e 'smoke: ok'` prints 4.
-- [ ] `grep -c 'item-info' public/themes/paper.css public/themes/gallery.css public/themes/mono.css` prints no `:0`.
-- [ ] `make check-docs HANDBOOK=<clone>` exits 0 and prints nothing.
+- [x] `make lint stan unit` exits 0.
+- [x] `grep -cF -e 'item cuts the info line to one line and 120 characters' -e 'item has no info line by default' -e 'item keeps a change time' -e 'item has no change time by default' tests/unit.php` prints 4.
+- [x] `VERBOSE=1 bash tests/smoke.sh | grep -cF -e 'PASS: info line shows on the start page' -e 'PASS: info line shows on the entry page' -e 'PASS: a page stores no info line' -e 'smoke: ok'` prints 4.
+- [x] `grep -c 'item-info' public/themes/paper.css public/themes/gallery.css public/themes/mono.css` prints no `:0`.
+- [x] `make check-docs HANDBOOK=<clone>` exits 0 and prints nothing.
 
 ## Phase 2: Link-only entry and search-engine files
 

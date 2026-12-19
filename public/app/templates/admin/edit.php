@@ -9,7 +9,7 @@ defined('BASELAYER') || exit;
 /**
  * @var App $app
  * @var 'entries'|'pages' $kind
- * @var array{id: string, slug: string, title: string, summary: string, text: string, link: string, label: string, footer: bool, image: array{id: string, w: int, h: int, widths: list<int>, alt: string}|null} $item
+ * @var array{id: string, slug: string, title: string, summary: string, text: string, link: string, label: string, info: string, updated: int, footer: bool, image: array{id: string, w: int, h: int, widths: list<int>, alt: string}|null} $item
  * @var bool $exists
  * @var string|null $error
  * @var string $csrf
@@ -29,6 +29,10 @@ $entry = $kind === 'entries';
   <input id="title" name="title" required maxlength="200" value="<?= e($item['title']) ?>">
 
 <?php if ($entry) : ?>
+  <label for="info"><?= e($app->t('f_info')) ?></label>
+  <input id="info" name="info" maxlength="120" value="<?= e($item['info']) ?>" aria-describedby="info-help">
+  <p class="help" id="info-help"><?= e($app->t('f_info_help')) ?></p>
+
   <label for="summary"><?= e($app->t('f_summary')) ?></label>
   <textarea id="summary" name="summary" rows="2" maxlength="500" aria-describedby="summary-help"><?= e($item['summary']) ?></textarea>
   <p class="help" id="summary-help"><?= e($app->t('f_summary_help')) ?></p>

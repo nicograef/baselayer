@@ -172,14 +172,14 @@ status "entry form opens" 200 "$(req GET /admin/entries/new)"
 status "entry without a title is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=')"
 status "a PHP file named .jpg is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
 status "a javascript: link is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F 'link=javascript:alert(1)')"
-status "entry with image saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work' -F 'summary=A <b>short</b> line.' -F $'text=# Heading\n\nBody with https://example.org/x.' -F 'link=example.org/story' -F 'label=Read <it>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
+status "entry with image saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work' -F 'summary=A <b>short</b> line.' -F $'text=# Heading\n\nBody with https://example.org/x.' -F 'link=example.org/story' -F 'label=Read <it>' -F 'info=GEO · June <2025>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
 req GET /admin >/dev/null
 ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
 status "a refused edit answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F 'alt=Typed alt' -F 'label=Typed label')"
 has "a refused edit keeps the typed alt text" 'value="Typed alt"'
 has "a refused edit keeps the typed label" 'value="Typed label"'
 status "second entry saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work')"
-status "page saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F 'title=Imprint' -F 'slug=impressum' -F 'footer=1' -F 'text=Responsible: Ada')"
+status "page saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F 'title=Imprint' -F 'slug=impressum' -F 'footer=1' -F 'text=Responsible: Ada' -F 'info=Hidden')"
 req GET / >/dev/null
 has "saving entries and pages keeps the site settings" '<p class="site-tagline">Kept line</p>'
 
@@ -198,17 +198,20 @@ has "entry title shows" 'First Work'
 has "summary is escaped" 'A &lt;b&gt;short&lt;/b&gt; line.'
 has "image has a srcset" '-480.webp 480w'
 has "footer links the page" '/impressum'
+has "info line shows on the start page" '<p class="entry-info">GEO · June &lt;2025&gt;</p>'
 IMAGE="$(grep -o '/media/[a-f0-9]*-480\.webp' "$BODY" | head -1 || true)"
 status "image is served" 200 "$(req GET "$IMAGE")"
 header "image is served as WebP" 'image/webp'
 
 status "entry page opens" 200 "$(req GET /first-work)"
+has "info line shows on the entry page" '<p class="item-info">GEO'
 has "text heading renders" '<h2>Heading</h2>'
 has "bare address became a link" '<a href="https://example.org/x">example.org/x</a>'
 has "link got https and shows its label" '<a href="https://example.org/story">Read &lt;it&gt;</a>'
 status "old WordPress form with a trailing slash opens" 200 "$(req GET /first-work/)"
 status "same title got a numbered address" 200 "$(req GET /first-work-2)"
 status "page opens" 200 "$(req GET /impressum)"
+lacks "a page stores no info line" 'Hidden'
 
 # ── Image on the start page ──
 HOME_FORM=(-F "csrf=$TOKEN" -F 'title=Ada' -F 'tagline=Kept line' -F 'intro=Hello.' -F 'theme=gallery' -F 'lang=en')

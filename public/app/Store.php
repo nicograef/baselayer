@@ -178,6 +178,8 @@ final class Store
             'text' => field($raw['text'] ?? '', 20000, true),
             'link' => safe_url(field($raw['link'] ?? '', 2000)),
             'label' => field($raw['label'] ?? '', 80),
+            'info' => field($raw['info'] ?? '', 120),
+            'updated' => is_int($raw['updated'] ?? null) && $raw['updated'] > 0 ? $raw['updated'] : 0,
             'footer' => ($raw['footer'] ?? false) === true,
             'image' => is_array($raw['image'] ?? null) ? self::image($raw['image']) : null,
         ];

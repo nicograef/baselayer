@@ -180,6 +180,8 @@ final class Admin
             'text' => self::post('text', 20000, true),
             'link' => $link,
             'label' => self::post('label', 80),
+            'info' => $kind === 'entries' ? self::post('info', 120) : '',
+            'updated' => time(),
             'footer' => $kind === 'pages' && isset($_POST['footer']),
         ]);
         // The alt text is set before validation, so a refused form shows what was typed.
