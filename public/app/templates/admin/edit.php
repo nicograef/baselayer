@@ -54,7 +54,7 @@ $entry = $kind === 'entries';
 
   <label for="link"><?= e($app->t('f_link')) ?></label>
   <input id="link" name="link" inputmode="url" maxlength="2000" value="<?= e($item['link']) ?>" aria-describedby="link-help">
-  <p class="help" id="link-help"><?= e($app->t('f_link_help')) ?></p>
+  <p class="help" id="link-help"><?= e($app->t('f_link_help') . ($entry ? ' ' . $app->t('f_link_only_help') : '')) ?></p>
 
   <label for="label"><?= e($app->t('f_label')) ?></label>
   <input id="label" name="label" maxlength="80" value="<?= e($item['label']) ?>" aria-describedby="label-help">
