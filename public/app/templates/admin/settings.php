@@ -13,6 +13,7 @@ defined('BASELAYER') || exit;
  */
 $site = $app->data['site'];
 $current = $app->theme();
+$colors = $site['bg'] !== '' ? $site : $app->themeColors();
 ?>
 <h1><?= e($app->t('settings')) ?></h1>
 <form method="post" action="<?= e($app->url('admin/settings')) ?>">
@@ -21,15 +22,42 @@ $current = $app->theme();
   <label for="title"><?= e($app->t('s_title')) ?></label>
   <input id="title" name="title" maxlength="120" value="<?= e($site['title']) ?>">
 
+  <label for="tagline"><?= e($app->t('s_tagline')) ?></label>
+  <input id="tagline" name="tagline" maxlength="200" value="<?= e($site['tagline']) ?>" aria-describedby="tagline-help">
+  <p class="help" id="tagline-help"><?= e($app->t('s_tagline_help')) ?></p>
+
   <label for="intro"><?= e($app->t('s_intro')) ?></label>
   <textarea id="intro" name="intro" rows="5" maxlength="5000" aria-describedby="intro-help"><?= e($site['intro']) ?></textarea>
   <p class="help" id="intro-help"><?= e($app->t('f_text_help')) ?></p>
+
+  <label for="footer"><?= e($app->t('s_footer')) ?></label>
+  <input id="footer" name="footer" maxlength="300" value="<?= e($site['footer']) ?>" aria-describedby="footer-help">
+  <p class="help" id="footer-help"><?= e($app->t('s_footer_help')) ?></p>
 
   <fieldset>
     <legend><?= e($app->t('s_theme')) ?></legend>
 <?php foreach ($app->themes() as $theme) : ?>
     <label class="check"><input type="radio" name="theme" value="<?= e($theme) ?>"<?= $theme === $current ? ' checked' : '' ?>> <?= e(ucfirst($theme)) ?></label>
 <?php endforeach; ?>
+  </fieldset>
+
+  <label for="font"><?= e($app->t('s_font')) ?></label>
+  <select id="font" name="font">
+    <option value=""><?= e($app->t('font_theme')) ?></option>
+<?php foreach (array_keys(FONTS) as $font) : ?>
+    <option value="<?= e($font) ?>"<?= $site['font'] === $font ? ' selected' : '' ?>><?= e($app->t('font_' . $font)) ?></option>
+<?php endforeach; ?>
+  </select>
+
+  <fieldset>
+    <legend><?= e($app->t('s_colors')) ?></legend>
+    <label class="check"><input type="checkbox" name="colors" value="1"<?= $site['bg'] !== '' ? ' checked' : '' ?> aria-describedby="colors-help"> <?= e($app->t('s_colors_own')) ?></label>
+    <p class="help" id="colors-help"><?= e($app->t('s_colors_help')) ?></p>
+    <div class="colors">
+<?php foreach (['bg', 'fg', 'accent'] as $name) : ?>
+      <label><input type="color" name="<?= $name ?>" value="<?= e($colors[$name]) ?>"> <?= e($app->t('s_color_' . $name)) ?></label>
+<?php endforeach; ?>
+    </div>
   </fieldset>
 
   <label for="lang"><?= e($app->t('s_lang')) ?></label>

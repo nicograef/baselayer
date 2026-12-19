@@ -8,13 +8,31 @@ defined('BASELAYER') || exit;
 
 /**
  * @phpstan-type Image array{id: string, w: int, h: int, widths: list<int>, alt: string}
- * @phpstan-type Item array{id: string, slug: string, title: string, summary: string, text: string, link: string, footer: bool, image: Image|null}
- * @phpstan-type Site array{title: string, intro: string, lang: string, theme: string}
+ * @phpstan-type Item array{id: string, slug: string, title: string, summary: string, text: string, link: string, label: string, footer: bool, image: Image|null}
+ * @phpstan-type Site array{title: string, tagline: string, intro: string, footer: string, lang: string, theme: string, font: string, bg: string, fg: string, accent: string}
  * @phpstan-type Data array{site: Site, entries: list<Item>, pages: list<Item>}
  */
 final class Types
 {
 }
+
+/**
+ * The fonts a site can choose instead of its theme's: a CSS stack, and for a shipped font
+ * the family name, its weight range and the file prefix in assets/fonts/; '' for a font of the device.
+ */
+const FONTS = [
+    'sans' => ['stack' => 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', 'family' => '', 'weight' => '', 'file' => ''],
+    'serif' => ['stack' => '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif', 'family' => '', 'weight' => '', 'file' => ''],
+    'mono' => ['stack' => 'ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace', 'family' => '', 'weight' => '', 'file' => ''],
+    'inter' => ['stack' => 'Inter, system-ui, sans-serif', 'family' => 'Inter', 'weight' => '100 900', 'file' => 'inter'],
+    'source-serif' => ['stack' => '"Source Serif 4", Georgia, serif', 'family' => 'Source Serif 4', 'weight' => '200 900', 'file' => 'source-serif-4'],
+];
+
+/** The two subsets each shipped font comes in; a browser loads only the ones a page needs. */
+const FONT_SUBSETS = [
+    'latin' => 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
+    'latin-ext' => 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF',
+];
 
 function e(string $text): string
 {
@@ -136,6 +154,54 @@ function render_text(string $text): string
         $out .= '<p>' . implode("<br>\n", array_map(inline(...), explode("\n", $block))) . "</p>\n";
     }
     return $out;
+}
+
+/** A colour as #rrggbb in lower case, or '' when the input is none. */
+function hex_color(string $value): string
+{
+    return preg_match('/^#[0-9a-f]{6}$/i', $value) === 1 ? strtolower($value) : '';
+}
+
+/** The colour $share of the way from $to to $from; both as #rrggbb. */
+function mix(string $from, string $to, float $share): string
+{
+    $out = '#';
+    foreach ([1, 3, 5] as $at) {
+        $out .= sprintf('%02x', (int) round(hexdec(substr($from, $at, 2)) * $share + hexdec(substr($to, $at, 2)) * (1 - $share)));
+    }
+    return $out;
+}
+
+/**
+ * The stylesheet that lays a site's own font and colours over its theme; '' when it chose neither.
+ * Every value comes from FONTS or passed hex_color(), so nothing typed reaches the CSS.
+ *
+ * @param array{font: string, bg: string, fg: string, accent: string} $site
+ */
+function custom_css(array $site): string
+{
+    $css = '';
+    $vars = [];
+    $font = FONTS[$site['font']] ?? null;
+    if ($font !== null) {
+        $vars['text'] = $font['stack'];
+        foreach ($font['file'] !== '' ? FONT_SUBSETS : [] as $subset => $range) {
+            $css .= '@font-face { font-family: "' . $font['family'] . '"; font-weight: ' . $font['weight'] . '; font-display: swap; '
+                . 'src: url("fonts/' . $font['file'] . '-' . $subset . '.woff2") format("woff2"); unicode-range: ' . $range . "; }\n";
+        }
+    }
+    [$bg, $fg, $accent] = [hex_color($site['bg']), hex_color($site['fg']), hex_color($site['accent'])];
+    if ($bg !== '' && $fg !== '' && $accent !== '') {
+        $vars += ['bg' => $bg, 'fg' => $fg, 'accent' => $accent, 'muted' => mix($fg, $bg, .62), 'line' => mix($fg, $bg, .15), 'card' => mix($fg, $bg, .04)];
+    }
+    if ($vars === []) {
+        return '';
+    }
+    $css .= ':root {';
+    foreach ($vars as $name => $value) {
+        $css .= ' --' . $name . ': ' . $value . ';';
+    }
+    return $css . " }\n";
 }
 
 function random_id(): string

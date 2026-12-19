@@ -64,6 +64,7 @@ final class App
             $path === '', $path === 'index.php' => $this->home(),
             $path === 'robots.txt' => $this->robots(),
             $path === 'sitemap.xml' => $this->sitemap(),
+            $path === 'assets/custom.css' => $this->customCss(),
             default => $this->item($path),
         };
     }
@@ -105,6 +106,26 @@ final class App
     {
         $wanted = $this->data['site']['theme'];
         return is_file($this->root . '/themes/' . $wanted . '.css') ? $wanted : 'paper';
+    }
+
+    /**
+     * The theme's own light palette, which the colour fields in the settings start from.
+     *
+     * @return array{bg: string, fg: string, accent: string}
+     */
+    public function themeColors(): array
+    {
+        $css = (string) @file_get_contents($this->root . '/themes/' . $this->theme() . '.css');
+        $find = static fn (string $name, string $fallback): string
+            => preg_match('/--' . $name . ':\s*(#[0-9a-f]{6})\b/i', $css, $m) === 1 ? strtolower($m[1]) : $fallback;
+        return ['bg' => $find('bg', '#ffffff'), 'fg' => $find('fg', '#111111'), 'accent' => $find('accent', '#111111')];
+    }
+
+    /** URL of the site's own font and colours, or '' when it has none; the hash renews the long cache lifetime. */
+    public function customCssUrl(): string
+    {
+        $css = custom_css($this->data['site']);
+        return $css === '' ? '' : $this->url('assets/custom.css') . '?v=' . hash('crc32b', $css);
     }
 
     /**
@@ -151,7 +172,7 @@ final class App
     private function headers(): void
     {
         // No script-src: Baselayer ships no JavaScript, and none can be injected.
-        header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -177,7 +198,7 @@ final class App
         $this->page('home', [
             'slug' => '',
             'title' => '',
-            'description' => clip($site['intro'], 160),
+            'description' => $site['tagline'] !== '' ? $site['tagline'] : clip($site['intro'], 160),
             'canonical' => $this->absolute(),
             'image' => $this->data['entries'][0]['image'] ?? null,
             'fresh' => $this->data['entries'] === [] && !$this->auth->configured(),
@@ -204,6 +225,13 @@ final class App
             'previous' => $kind === 'entries' ? ($this->data['entries'][$index - 1] ?? null) : null,
             'next' => $kind === 'entries' ? ($this->data['entries'][$index + 1] ?? null) : null,
         ]);
+    }
+
+    private function customCss(): void
+    {
+        header('Content-Type: text/css; charset=utf-8');
+        header('Cache-Control: public, max-age=31536000, immutable');
+        echo custom_css($this->data['site']);
     }
 
     private function robots(): void

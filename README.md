@@ -28,7 +28,8 @@ Dot files such as `.htaccess` must be uploaded too; some FTP programs hide them.
 | --- | --- |
 | Add, edit, reorder or delete entries | `/admin` |
 | Add pages such as About, Contact, Imprint | `/admin`, "New page" |
-| Site name, intro, design, language | `/admin/settings` |
+| Site name, tagline, intro, footer text, language | `/admin/settings` |
+| Design, font and colours | `/admin/settings` |
 | Change the password | `/admin/settings` |
 
 Text fields take plain text. A blank line starts a paragraph and `# ` at the start of a line a heading.
@@ -49,6 +50,10 @@ Text fields take plain text. A blank line starts a paragraph and `# ` at the sta
 A theme is one CSS file in `themes/`. Three ship: `paper` (editorial), `gallery` (image grid) and `mono` (bold cards).
 Every theme styles the same HTML and follows the visitor's light or dark setting.
 
+The settings can replace a theme's font and its colours for background, text and accent.
+The fonts are those of the device, or Inter and Source Serif 4, which ship with Baselayer.
+Your own colours are fixed: they look the same on every device and have no dark variant.
+
 To make your own, copy a theme file under a new name and edit it. It then appears in the settings.
 An update overwrites the shipped themes, so keep changes in your own file.
 
@@ -57,7 +62,7 @@ An update overwrites the shipped themes, so keep changes in your own file.
 | Measure | Detail |
 | --- | --- |
 | No third-party code | Nothing is installed, loaded from a CDN or fetched at runtime. |
-| No scripts | The CSP is `default-src 'none'` with own images and styles only. |
+| No scripts | The CSP is `default-src 'none'` with own images, styles and fonts only. |
 | Whitelisted files | `.htaccess` serves stylesheets and `media/*.webp`. Every other request reaches `index.php`; `app/` and `data/` answer 403. |
 | Guarded data | Data files in `data/` are `.php` files that exit on their first line, in a folder that denies access. |
 | Re-encoded uploads | An upload is decoded and written as new WebP files. The original and its metadata are dropped. |

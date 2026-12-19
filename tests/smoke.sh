@@ -79,7 +79,7 @@ PASSWORD='correct horse battery staple'
 # ── Fresh install ──
 status "fresh home answers" 200 "$(req GET /)"
 has "fresh home links to the admin" '/admin'
-header "CSP forbids everything but own images and styles" "Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+header "CSP forbids everything but own images, styles and fonts" "Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 header "nosniff is set" 'X-Content-Type-Options: nosniff'
 if grep -qi '^set-cookie' "$HEAD"; then fail "the public site sets no cookie"; else ok "the public site sets no cookie"; fi
 status "unknown address is a 404" 404 "$(req GET /nope)"
@@ -122,6 +122,30 @@ req GET / >/dev/null
 has "title is escaped" 'Ada &lt;Lovelace&gt;'
 has "chosen theme is linked" '/themes/gallery.css'
 has "language applies" '<html lang="en">'
+lacks "no own stylesheet without a font or colours" 'assets/custom.css'
+
+# ── Font and colours ──
+SITE=(-d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode 'intro=Hello & welcome.' -d 'theme=gallery' -d 'lang=en')
+status "a colour that is none drops the palette" 303 "$(req POST /admin/settings "${SITE[@]}" -d 'font=../evil' -d 'colors=1' --data-urlencode 'bg=red;}x' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
+req GET / >/dev/null
+lacks "an unknown font and a bad colour leave the theme alone" 'assets/custom.css'
+status "font and colours save" 303 "$(req POST /admin/settings "${SITE[@]}" --data-urlencode 'tagline=Reporter & <writer>' --data-urlencode 'footer=© Ada, https://example.org/me' -d 'font=inter' -d 'colors=1' -d 'bg=%23101010' -d 'fg=%23FAFAFA' -d 'accent=%23ff0000')"
+req GET / >/dev/null
+has "tagline is escaped" '<p class="site-tagline">Reporter &amp; &lt;writer&gt;</p>'
+has "footer text links its address" '© Ada, <a href="https://example.org/me">example.org/me</a>'
+has "own colours switch the dark variant off" '<html lang="en" class="fixed">'
+has "own stylesheet is linked" '/assets/custom.css?v='
+status "own stylesheet is served" 200 "$(req GET /assets/custom.css)"
+header "own stylesheet is CSS" 'text/css'
+has "own stylesheet sets the colours" '--bg: #101010; --fg: #fafafa; --accent: #ff0000;'
+has "own stylesheet loads the shipped font" 'url("fonts/inter-latin.woff2")'
+status "font file is served" 200 "$(req GET /assets/fonts/inter-latin.woff2)"
+header "font file is a font" 'font/woff2'
+GOT="$(req GET /assets/fonts/inter-LICENSE.txt)"
+if [[ "$GOT" == 403 || "$GOT" == 404 ]]; then ok "only .woff2 is served from fonts/"; else fail "only .woff2 is served from fonts/ (status $GOT)"; fi
+status "settings without a tick return to the theme" 303 "$(req POST /admin/settings "${SITE[@]}" -d 'bg=%23101010' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
+req GET / >/dev/null
+lacks "theme colours are back" 'class="fixed"'
 
 # ── Entry with an image ──
 php -r '
@@ -136,7 +160,7 @@ status "entry form opens" 200 "$(req GET /admin/entries/new)"
 status "entry without a title is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=')"
 status "a PHP file named .jpg is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
 status "a javascript: link is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F 'link=javascript:alert(1)')"
-status "entry with image saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work' -F 'summary=A <b>short</b> line.' -F $'text=# Heading\n\nBody with https://example.org/x.' -F 'link=example.org/story' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
+status "entry with image saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work' -F 'summary=A <b>short</b> line.' -F $'text=# Heading\n\nBody with https://example.org/x.' -F 'link=example.org/story' -F 'label=Read <it>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
 req GET /admin >/dev/null
 ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
 status "a refused edit answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F 'alt=Typed alt')"
@@ -166,7 +190,7 @@ header "image is served as WebP" 'image/webp'
 status "entry page opens" 200 "$(req GET /first-work)"
 has "text heading renders" '<h2>Heading</h2>'
 has "bare address became a link" '<a href="https://example.org/x">example.org/x</a>'
-has "link got https and shows its host" '<a href="https://example.org/story">example.org</a>'
+has "link got https and shows its label" '<a href="https://example.org/story">Read &lt;it&gt;</a>'
 status "old WordPress form with a trailing slash opens" 200 "$(req GET /first-work/)"
 status "same title got a numbered address" 200 "$(req GET /first-work-2)"
 status "page opens" 200 "$(req GET /impressum)"

@@ -13,6 +13,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 | `public/app/` | All PHP: `App` (routing, public pages), `Admin`, `Auth`, `Store`, `Images`, `helpers`, `lang`. |
 | `public/app/templates/` | HTML only. Variables arrive through `App::view()` and are declared with `@var`. |
 | `public/themes/*.css` | One file per theme, on the shared HTML of the templates. |
+| `public/assets/fonts/` | Inter and Source Serif 4 from Fontsource 5.3.2, latin and latin-ext, each with its OFL licence. |
 | `public/data/`, `public/media/` | Written at runtime, git-ignored, never part of a release. |
 | `tests/unit.php` | Pure functions. |
 | `tests/smoke.sh` | End to end over HTTP. `tests/apache.sh` runs it on a real Apache. |
@@ -20,7 +21,9 @@ Fewer features is the product: a change that adds an option needs a reason a por
 
 ## Rules
 
-- No dependency: no Composer, no npm, no JavaScript, no web font, no CDN, no vendored library.
+- No dependency: no Composer, no npm, no JavaScript, no CDN, no vendored code. The two fonts in `assets/fonts/` are the only vendored files.
+- A site's own font and colours reach the page through `custom_css()` only: a key of `FONTS` and values that passed `hex_color()`.
+- A theme names its text font `--text` and wraps its dark palette in `:root:not(.fixed)`; it uses `--bg`, `--fg`, `--accent`, `--muted`, `--line`.
 - PHP 8.3 is the minimum. Use no language feature newer than 8.3; CI runs 8.3 to 8.6.
 - Every PHP file under `public/app/` starts with `defined('BASELAYER') || exit;`.
 - All output goes through `e()`. Text and intro are rendered by `render_text()` only.
@@ -38,4 +41,4 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - `make check` is the gate: lint, PHPStan level max, unit tests and the smoke test. Locally with a handbook clone it adds the docs scan.
 - `make apache` needs root and Apache with mod_php. Run it after any change to `.htaccess` or routing.
 - A security rule gets a check in `tests/smoke.sh`: the request that must fail, and its status.
-- Bump `VERSION` in `public/app/bootstrap.php` and tag `v<version>`; the release workflow builds the zip.
+- Bump `VERSION` in `public/app/bootstrap.php` and tag `v<version>`; the release workflow builds the zip. 0.1.0 is tagged after the pilot sites run, not before.

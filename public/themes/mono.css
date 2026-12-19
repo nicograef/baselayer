@@ -1,17 +1,18 @@
 /* Mono: minimal and bold. Big type, cards with hard edges, one accent colour. */
 :root {
   --bg: #f4f4f0; --fg: #0a0a0a; --muted: #5c5c57; --card: #ffffff; --accent: #2f4bff;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0c0c0d; --fg: #f1f1ee; --muted: #9a9a94; --card: #161618; --accent: #8c9cff; }
+  :root:not(.fixed) { --bg: #0c0c0d; --fg: #f1f1ee; --muted: #9a9a94; --card: #161618; --accent: #8c9cff; }
 }
-body { background: var(--bg); color: var(--fg); font: 1.05rem/1.6 var(--sans); }
+body { background: var(--bg); color: var(--fg); font: 1.05rem/1.6 var(--text); }
 .site-header, main, .site-footer { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
 
 .site-header { padding: 1.5rem 0; display: flex; flex-wrap: wrap; gap: .75rem 2rem; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--fg); }
 .site-title { font-weight: 800; font-size: 1.15rem; letter-spacing: -.01em; text-decoration: none; }
+.site-tagline { color: var(--muted); font: .8rem/1.4 var(--mono); }
 .site-nav, .site-footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font: .85rem/1.4 var(--mono); }
 .site-nav a, .site-footer a { text-decoration: none; }
 .site-nav a:hover, .site-nav a[aria-current], .site-footer a:hover { color: var(--accent); }

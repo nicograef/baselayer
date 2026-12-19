@@ -75,7 +75,7 @@ $same('clip shortens with an ellipsis', clip("one  two\nthree", 7), 'one two…'
 $same('clip drops the text markup', clip("# Hi\nSee [this](https://example.org) & 'that'", 160), "Hi See this & 'that'");
 
 $data = Store::normalize([
-    'site' => ['title' => 'T', 'lang' => 'fr', 'theme' => '../x'],
+    'site' => ['title' => 'T', 'lang' => 'fr', 'theme' => '../x', 'font' => 'x', 'bg' => '#FFFFFF', 'fg' => '#000', 'accent' => '#ff0000'],
     'entries' => [
         ['id' => 'nope', 'slug' => 'A B', 'title' => 'One', 'link' => 'javascript:x', 'image' => ['id' => '../../x', 'w' => 1, 'h' => 1, 'widths' => [1]]],
         'junk',
@@ -83,11 +83,32 @@ $data = Store::normalize([
 ]);
 $same('normalize falls back to German', $data['site']['lang'], 'de');
 $same('normalize refuses a theme name with a path', $data['site']['theme'], 'paper');
+$same('normalize refuses an unknown font', $data['site']['font'], '');
+$same('normalize drops a palette with a bad colour', $data['site']['bg'] . $data['site']['accent'], '');
 $same('normalize drops non-array items', count($data['entries']), 1);
 $same('normalize replaces a bad id', preg_match('/^[a-f0-9]{16}$/', $data['entries'][0]['id']), 1);
 $same('normalize slugifies', $data['entries'][0]['slug'], 'a-b');
 $same('normalize drops an unsafe link', $data['entries'][0]['link'], '');
 $same('normalize drops an image with a path as id', $data['entries'][0]['image'], null);
+
+$same('hex_color lowers a colour', hex_color('#AbCdEf'), '#abcdef');
+$same('hex_color refuses CSS', hex_color('#fff;}body{'), '');
+$same('mix blends two colours', mix('#000000', '#ffffff', .5), '#808080');
+$none = ['font' => '', 'bg' => '', 'fg' => '', 'accent' => ''];
+$same('custom_css is empty without a choice', custom_css($none), '');
+$same('custom_css sets a system font', custom_css(['font' => 'mono'] + $none), ':root { --text: ' . FONTS['mono']['stack'] . "; }\n");
+$same('custom_css loads both subsets of a shipped font', substr_count(custom_css(['font' => 'inter'] + $none), '@font-face'), 2);
+$same(
+    'custom_css derives the quiet tones',
+    custom_css(['bg' => '#ffffff', 'fg' => '#000000', 'accent' => '#ff0000'] + $none),
+    ":root { --bg: #ffffff; --fg: #000000; --accent: #ff0000; --muted: #616161; --line: #d9d9d9; --card: #f5f5f5; }\n",
+);
+$same('custom_css ignores a value that is no colour', custom_css(['bg' => 'red', 'fg' => '#000000', 'accent' => '#ff0000'] + $none), '');
+foreach (FONTS as $font) {
+    foreach ($font['file'] !== '' ? array_keys(FONT_SUBSETS) : [] as $subset) {
+        $same('font file ' . $font['file'] . '-' . $subset . ' ships', is_file(__DIR__ . '/../public/assets/fonts/' . $font['file'] . '-' . $subset . '.woff2'), true);
+    }
+}
 
 $taken = Store::normalize(['entries' => [['id' => str_repeat('a', 16), 'slug' => 'hello', 'title' => 'x']]]);
 $same('freeSlug numbers a taken slug', Store::freeSlug($taken, '', 'Hello', str_repeat('b', 16)), 'hello-2');

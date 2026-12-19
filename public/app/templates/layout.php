@@ -20,13 +20,16 @@ $siteTitle = $site['title'] !== '' ? $site['title'] : 'Portfolio';
 $menu = array_filter($app->data['pages'], static fn (array $p): bool => !$p['footer']);
 $footerPages = array_filter($app->data['pages'], static fn (array $p): bool => $p['footer']);
 $home = $slug === '';
+$custom = $app->customCssUrl();
 ?>
 <!doctype html>
-<html lang="<?= e($site['lang']) ?>">
+<html lang="<?= e($site['lang']) ?>"<?= $site['bg'] !== '' ? ' class="fixed"' : '' ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<?php if ($site['bg'] === '') : ?>
 <meta name="color-scheme" content="light dark">
+<?php endif; ?>
 <title><?= e($title === '' ? $siteTitle : $title . ' – ' . $siteTitle) ?></title>
 <?php if ($description !== '') : ?>
 <meta name="description" content="<?= e($description) ?>">
@@ -45,11 +48,20 @@ $home = $slug === '';
 <?php endif; ?>
 <link rel="stylesheet" href="<?= e($app->asset('assets/base.css')) ?>">
 <link rel="stylesheet" href="<?= e($app->asset('themes/' . $app->theme() . '.css')) ?>">
+<?php if ($custom !== '') : ?>
+<link rel="stylesheet" href="<?= e($custom) ?>">
+<?php endif; ?>
 </head>
 <body>
 <a class="skip" href="#content"><?= e($app->t('skip')) ?></a>
 <header class="site-header">
-  <?= $home ? '<h1>' : '' ?><a class="site-title" href="<?= e($app->url()) ?>"><?= e($siteTitle) ?></a><?= $home ? '</h1>' : '' ?>
+  <div class="site-brand">
+    <?= $home ? '<h1>' : '' ?><a class="site-title" href="<?= e($app->url()) ?>"><?= e($siteTitle) ?></a><?= $home ? '</h1>' : '' ?>
+
+<?php if ($site['tagline'] !== '') : ?>
+    <p class="site-tagline"><?= e($site['tagline']) ?></p>
+<?php endif; ?>
+  </div>
 
 <?php if ($menu !== []) : ?>
   <nav class="site-nav" aria-label="<?= e($app->t('pages')) ?>">
@@ -62,13 +74,18 @@ $home = $slug === '';
 <main id="content">
 <?= $content ?>
 </main>
-<?php if ($footerPages !== []) : ?>
+<?php if ($footerPages !== [] || $site['footer'] !== '') : ?>
 <footer class="site-footer">
+<?php if ($site['footer'] !== '') : ?>
+  <p><?= inline($site['footer']) ?></p>
+<?php endif; ?>
+<?php if ($footerPages !== []) : ?>
   <nav aria-label="<?= e($app->t('in_footer')) ?>">
 <?php foreach ($footerPages as $page) : ?>
     <a href="<?= e($app->url($page['slug'])) ?>"<?= $page['slug'] === $slug ? ' aria-current="page"' : '' ?>><?= e($page['title']) ?></a>
 <?php endforeach; ?>
   </nav>
+<?php endif; ?>
 </footer>
 <?php endif; ?>
 </body>

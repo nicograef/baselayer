@@ -130,12 +130,24 @@ final class Store
         $site = is_array($raw['site'] ?? null) ? $raw['site'] : [];
         $lang = field($site['lang'] ?? '', 5);
         $theme = field($site['theme'] ?? '', 40);
+        $font = field($site['font'] ?? '', 40);
+        // Own colours come as a full palette or not at all: the quiet tones are mixed from all of them.
+        $bg = hex_color(field($site['bg'] ?? '', 7));
+        $fg = hex_color(field($site['fg'] ?? '', 7));
+        $accent = hex_color(field($site['accent'] ?? '', 7));
+        $own = $bg !== '' && $fg !== '' && $accent !== '';
         $data = [
             'site' => [
                 'title' => field($site['title'] ?? '', 120),
+                'tagline' => field($site['tagline'] ?? '', 200),
                 'intro' => field($site['intro'] ?? '', 5000, true),
+                'footer' => field($site['footer'] ?? '', 300),
                 'lang' => isset(STRINGS[$lang]) ? $lang : 'de',
                 'theme' => preg_match('/^[\w-]+$/', $theme) === 1 ? $theme : 'paper',
+                'font' => isset(FONTS[$font]) ? $font : '',
+                'bg' => $own ? $bg : '',
+                'fg' => $own ? $fg : '',
+                'accent' => $own ? $accent : '',
             ],
             'entries' => [],
             'pages' => [],
@@ -164,6 +176,7 @@ final class Store
             'summary' => field($raw['summary'] ?? '', 500, true),
             'text' => field($raw['text'] ?? '', 20000, true),
             'link' => safe_url(field($raw['link'] ?? '', 2000)),
+            'label' => field($raw['label'] ?? '', 80),
             'footer' => ($raw['footer'] ?? false) === true,
             'image' => is_array($raw['image'] ?? null) ? self::image($raw['image']) : null,
         ];

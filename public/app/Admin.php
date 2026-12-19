@@ -179,6 +179,7 @@ final class Admin
             'summary' => self::post('summary', 500, true),
             'text' => self::post('text', 20000, true),
             'link' => $link,
+            'label' => self::post('label', 80),
             'footer' => $kind === 'pages' && isset($_POST['footer']),
         ]);
         // The alt text is set before validation, so a refused form shows what was typed.
@@ -267,10 +268,13 @@ final class Admin
         $theme = self::post('theme', 40);
         $site = Store::normalize(['site' => [
             'title' => self::post('title', 120),
+            'tagline' => self::post('tagline', 200),
             'intro' => self::post('intro', 5000, true),
+            'footer' => self::post('footer', 300),
             'lang' => self::post('lang', 5),
             'theme' => in_array($theme, $this->app->themes(), true) ? $theme : $this->app->theme(),
-        ]])['site'];
+            'font' => self::post('font', 40),
+        ] + (isset($_POST['colors']) ? ['bg' => self::post('bg', 7), 'fg' => self::post('fg', 7), 'accent' => self::post('accent', 7)] : [])])['site'];
         $this->app->store->changeSite(static fn (array $data): array => ['site' => $site] + $data);
         $this->flash('ok_saved');
         $this->redirect('settings');

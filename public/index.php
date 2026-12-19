@@ -9,7 +9,7 @@ if (PHP_VERSION_ID < 80300) {
 // The built-in dev server has no .htaccess: serve the same static whitelist here.
 if (PHP_SAPI === 'cli-server') {
     $path = (string) parse_url(is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH);
-    if (preg_match('~^/((assets|themes)/[\w-]+\.css|media/[\w-]+\.webp)$~', $path) && is_file(__DIR__ . $path)) {
+    if (preg_match('~^/((assets|themes)/[\w-]+\.css|media/[\w-]+\.webp|assets/fonts/[\w-]+\.woff2)$~', $path) && is_file(__DIR__ . $path)) {
         return false;
     }
 }

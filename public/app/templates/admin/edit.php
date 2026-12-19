@@ -9,7 +9,7 @@ defined('BASELAYER') || exit;
 /**
  * @var App $app
  * @var 'entries'|'pages' $kind
- * @var array{id: string, slug: string, title: string, summary: string, text: string, link: string, footer: bool, image: array{id: string, w: int, h: int, widths: list<int>, alt: string}|null} $item
+ * @var array{id: string, slug: string, title: string, summary: string, text: string, link: string, label: string, footer: bool, image: array{id: string, w: int, h: int, widths: list<int>, alt: string}|null} $item
  * @var bool $exists
  * @var string|null $error
  * @var string $csrf
@@ -51,6 +51,10 @@ $entry = $kind === 'entries';
   <label for="link"><?= e($app->t('f_link')) ?></label>
   <input id="link" name="link" inputmode="url" maxlength="2000" value="<?= e($item['link']) ?>" aria-describedby="link-help">
   <p class="help" id="link-help"><?= e($app->t('f_link_help')) ?></p>
+
+  <label for="label"><?= e($app->t('f_label')) ?></label>
+  <input id="label" name="label" maxlength="80" value="<?= e($item['label']) ?>" aria-describedby="label-help">
+  <p class="help" id="label-help"><?= e($app->t('f_label_help')) ?></p>
 
   <details<?= ($item['image']['alt'] ?? '') !== '' || $item['footer'] ? ' open' : '' ?>>
     <summary><?= e($app->t('more')) ?></summary>

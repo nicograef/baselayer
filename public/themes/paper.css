@@ -1,17 +1,18 @@
 /* Paper: editorial. Serif type, one calm column, entries as a list of stories. */
 :root {
   --bg: #faf8f4; --fg: #1d1b18; --muted: #6b655c; --line: #e2ddd3; --accent: #9a3412;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --text: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #171512; --fg: #ece7de; --muted: #a39c90; --line: #322e28; --accent: #fb923c; }
+  :root:not(.fixed) { --bg: #171512; --fg: #ece7de; --muted: #a39c90; --line: #322e28; --accent: #fb923c; }
 }
-body { background: var(--bg); color: var(--fg); font: 1.125rem/1.65 var(--serif); }
+body { background: var(--bg); color: var(--fg); font: 1.125rem/1.65 var(--text); }
 .site-header, main, .site-footer { width: min(100% - 2.5rem, 46rem); margin-inline: auto; }
 
 .site-header { padding: 3rem 0 2rem; display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .site-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; text-decoration: none; }
+.site-tagline { color: var(--muted); font: .95rem/1.4 var(--sans); }
 .site-nav, .site-footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font: .9rem/1.4 var(--sans); }
 .site-nav a, .site-footer a { text-decoration: none; color: var(--muted); }
 .site-nav a:hover, .site-nav a[aria-current], .site-footer a:hover { color: var(--fg); }
