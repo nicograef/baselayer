@@ -12,7 +12,8 @@ Baselayer runs the painter's and the reporter's site, and 0.1.0 is then publishe
 - The pilot sites install a zip built by `make dist` from `main`. The tag `v0.1.0` follows once both run.
 - Both sites live on the maintainer's Webgo package, each staged on a subdomain with its own web root.
 - A site's content lives only on its host, in `data/` and `media/`. A backup is a copy of both folders.
-- A pilot site is filled through `/admin`, as its owner will do it. No import tool is built.
+- The painter's site is filled through `/admin`, as its owner will do it. No import tool is built.
+- The reporter's repository deploys Baselayer with its own theme and seeds its first content once.
 - The reporter's entries keep their WordPress slugs, entered in the form's address field.
 - The old sites' `.htaccess` rules for spam URLs stay with the old repositories and are not ported.
 
@@ -23,12 +24,12 @@ Baselayer runs the painter's and the reporter's site, and 0.1.0 is then publishe
 - `public/app/bootstrap.php — VERSION` — the version a tag must match.
 - `tests/apache.sh` — installs a release tree into an Apache web root and a subfolder.
 - `public/app/Auth.php — setupCode()` — the code a first install asks for.
-- `joshuakocher: content/articles.toml` — the reporter's entries with slug, lead, link and image.
+- `joshuakocher: seed/articles.toml` — the reporter's entries with slug, lead, link and image.
+- `joshuakocher: build.py` — assembles the install, enters `seed/` through `/admin` and checks every address.
 - `bernd-heidt-portfolio: common/data/artworks.json` — the painter's six works with title, year and image.
 - `bernd-heidt-portfolio: firebase.json` — the painter's live site runs on Firebase Hosting, without PHP.
 - `public/app/templates/admin/settings.php` — tagline, footer text, theme, font and colours of a site.
-- `joshuakocher: static/.htaccess` — denies every `.php` file and sends a CSP with `form-action 'none'`.
-- `joshuakocher: .github/workflows/deploy.yml` — rsyncs with `--delete` into the reporter's docroot on every push.
+- `joshuakocher: .github/workflows/deploy.yml` — rsyncs the install into its web root, leaving `data/` and `media/`.
 
 ## Open questions / Risks
 
@@ -65,17 +66,19 @@ The six works are entered with the `gallery` theme. Each work's year goes into i
 
 ### What to build
 
-A second subdomain with its own web root takes the reporter's staging install, with the `paper` theme.
-It lies outside the live docroot: the old `.htaccess` there denies PHP, and the deploy deletes unknown files.
+The subdomain `neu.joshuakocher.de` has its own web root beside the live one.
+The reporter's deploy key is confined to that folder, and his repository's workflow deploys into it.
 
-The entries from `content/articles.toml` are entered, each with its old slug.
-The pages Über, Kontakt and Impressum are created, the last one for the footer.
+The first deploy seeds the entries, each with its old slug, and the pages Über, Kontakt and Impressum.
+The reporter then sets his password with the setup code and edits at `/admin`.
 
 ### Acceptance criteria
 
-- [ ] Every slug in `content/articles.toml` answers 200 on the staging address, with and without a trailing slash.
+- [ ] The run of `deploy.yml` on `main` of `nicograef/joshuakocher` is green.
+- [ ] Every slug in `seed/articles.toml` answers 200 on `https://neu.joshuakocher.de`, with and without a trailing slash.
 - [ ] `/das-bin-ich`, `/kontakt` and `/impressum` answer 200.
 - [ ] The podcast entry links all three episodes from its text.
+- [ ] A second deploy leaves an entry changed at `/admin` as it is.
 
 ## Phase 3: Publish 0.1.0
 
@@ -104,15 +107,14 @@ A tag `v0.1.0` runs the release workflow, which attaches the zip, its checksum a
 
 ### What to build
 
-First the reporter's deploy workflow is disabled: its `rsync --delete` would wipe `data/` and `media/`.
-Each staging folder's content moves to its domain's web root: the release files, `data/` and `media/`.
+The reporter's domain is pointed at the folder of `neu.joshuakocher.de` in the Webgo panel; no file moves.
+The painter's staging content moves to his domain's web root: the release files, `data/` and `media/`.
 
 The painter's domain then points its DNS from Firebase to Webgo.
-The previous site is kept as a downloaded copy until the owner confirms the new one.
+The previous sites are kept as downloaded copies until the owners confirm the new ones.
 
 ### Acceptance criteria
 
-- [ ] `gh workflow view deploy.yml --repo nicograef/joshuakocher` shows the workflow as disabled.
 - [ ] `curl -sI https://<domain>/` answers 200 and carries the `Content-Security-Policy` header.
 - [ ] A copy of `data/` and `media/`, uploaded to an empty install, shows the same site.
 - [ ] `curl -s https://<domain>/sitemap.xml` lists every entry.
