@@ -6,15 +6,24 @@ AddType image/webp .webp
 AddType font/woff2 .woff2
 AddType text/javascript .js
 DirectoryIndex index.php
+# A folder's address without its slash gets no redirect from mod_dir, which would tell that the folder exists.
+DirectorySlash Off
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    # Without this, the rules skip a folder's address without its slash.
+    RewriteOptions AllowNoSlash
 
     # HTTPS only. The X-Forwarded-Proto test covers hosts that end TLS at a proxy.
     RewriteCond %{HTTPS} !=on
     RewriteCond %{HTTP:X-Forwarded-Proto} !=https
     RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # mod_dir no longer adds the slash to the folder Baselayer lives in.
+    RewriteCond %{REQUEST_URI} !/$
+    RewriteCond %{REQUEST_FILENAME}/index.php -f
+    RewriteRule ^ %{REQUEST_URI}/ [R=301,L]
 
     # BASE is the folder Baselayer lives in; empty in the web root.
     RewriteCond %{REQUEST_URI}::$1 ^(/.+)/(.*)::\2$
