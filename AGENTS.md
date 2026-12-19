@@ -23,7 +23,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 
 - No dependency: no Composer, no npm, no JavaScript, no CDN, no vendored code. The two fonts in `assets/fonts/` are the only vendored files.
 - A site's own font and colours reach the page through `custom_css()` only: a key of `FONTS` and values that passed `hex_color()`.
-- A theme names its text font `--text` and wraps its dark palette in `:root:not(.fixed)`; it uses `--bg`, `--fg`, `--accent`, `--muted`, `--line`.
+- A theme names its text font `--text` and wraps its dark palette in `:root:not(.fixed)`; an own palette replaces `--bg`, `--fg`, `--accent`, `--muted`, `--line` and `--card`.
 - PHP 8.3 is the minimum. Use no language feature newer than 8.3; CI runs 8.3 to 8.6.
 - Every PHP file under `public/app/` starts with `defined('BASELAYER') || exit;`.
 - All output goes through `e()`. Text and intro are rendered by `render_text()` only.

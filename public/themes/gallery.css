@@ -18,6 +18,7 @@ body { background: var(--bg); color: var(--fg); font: 1rem/1.6 var(--text); }
 
 .intro { max-width: 44rem; padding: 2rem 0 3rem; font-size: 1.35rem; line-height: 1.45; }
 .intro p + p { margin-top: 1em; }
+.intro-image { margin-bottom: 2rem; }
 .intro a, .item-text a, .item-link a { color: var(--accent); }
 
 .entries { columns: 22rem 3; column-gap: 2rem; padding-bottom: 3rem; }

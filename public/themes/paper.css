@@ -19,6 +19,8 @@ body { background: var(--bg); color: var(--fg); font: 1.125rem/1.65 var(--text);
 
 .intro { padding: 3rem 0 1rem; font-size: 1.3rem; line-height: 1.5; }
 .intro p + p { margin-top: 1em; }
+.intro-image { margin-bottom: 2rem; }
+.intro-image img { border-radius: 2px; }
 .intro a, .item-text a { color: var(--accent); text-underline-offset: .15em; }
 
 .entries { padding: 1rem 0 3rem; }

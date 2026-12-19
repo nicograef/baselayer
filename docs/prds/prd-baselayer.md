@@ -39,7 +39,7 @@ The design is one of a few CSS themes, with an optional own font and colour pale
 - **Request path**: `.htaccess` serves only stylesheets, the shipped font files and `media/*.webp` as files. Everything else reaches one front controller; `app/` and `data/` answer 403.
 - **Persistence**: one JSON document for the site, written atomically under a lock, with the previous version kept. JSON was chosen over SQLite: it needs no extension, and it is readable and restorable by FTP.
 - **Data at rest**: data files are `.php` files that start with an exit guard, in a folder that denies web access. A server that ignores `.htaccess` still prints nothing.
-- **Content model**: a site, ordered entries and ordered pages. The site holds title, tagline, intro, footer text, language, theme, font and colours.
+- **Content model**: a site, ordered entries and ordered pages. The site holds title, tagline, intro, an image for the start page, footer text, language, theme, font and colours.
 - **Items**: entry and page share one shape: slug, title, summary, text, link, link label, image, footer flag. A link without a label shows its host name.
 - **URLs**: every entry and page has its own address `/<slug>`. Slugs are editable, so old WordPress addresses stay valid.
 - **Text format**: plain text. A blank line starts a paragraph, `# ` a heading, `[label](url)` a link. Bare addresses become links. No HTML input.

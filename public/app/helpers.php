@@ -9,7 +9,7 @@ defined('BASELAYER') || exit;
 /**
  * @phpstan-type Image array{id: string, w: int, h: int, widths: list<int>, alt: string}
  * @phpstan-type Item array{id: string, slug: string, title: string, summary: string, text: string, link: string, label: string, footer: bool, image: Image|null}
- * @phpstan-type Site array{title: string, tagline: string, intro: string, footer: string, lang: string, theme: string, font: string, bg: string, fg: string, accent: string}
+ * @phpstan-type Site array{title: string, tagline: string, intro: string, image: Image|null, footer: string, lang: string, theme: string, font: string, bg: string, fg: string, accent: string}
  * @phpstan-type Data array{site: Site, entries: list<Item>, pages: list<Item>}
  */
 final class Types
@@ -172,6 +172,12 @@ function mix(string $from, string $to, float $share): string
     return $out;
 }
 
+/** How bright a #rrggbb colour looks, from 0 to 255. */
+function luminance(string $color): float
+{
+    return .2126 * hexdec(substr($color, 1, 2)) + .7152 * hexdec(substr($color, 3, 2)) + .0722 * hexdec(substr($color, 5, 2));
+}
+
 /**
  * The stylesheet that lays a site's own font and colours over its theme; '' when it chose neither.
  * Every value comes from FONTS or passed hex_color(), so nothing typed reaches the CSS.
@@ -193,6 +199,7 @@ function custom_css(array $site): string
     [$bg, $fg, $accent] = [hex_color($site['bg']), hex_color($site['fg']), hex_color($site['accent'])];
     if ($bg !== '' && $fg !== '' && $accent !== '') {
         $vars += ['bg' => $bg, 'fg' => $fg, 'accent' => $accent, 'muted' => mix($fg, $bg, .62), 'line' => mix($fg, $bg, .15), 'card' => mix($fg, $bg, .04)];
+        $scheme = luminance($bg) < luminance($fg) ? 'dark' : 'light';
     }
     if ($vars === []) {
         return '';
@@ -201,7 +208,8 @@ function custom_css(array $site): string
     foreach ($vars as $name => $value) {
         $css .= ' --' . $name . ': ' . $value . ';';
     }
-    return $css . " }\n";
+    // The browser draws its own parts, such as scrollbars, to match the palette.
+    return $css . (isset($scheme) ? ' color-scheme: ' . $scheme . ';' : '') . " }\n";
 }
 
 function random_id(): string

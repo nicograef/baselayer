@@ -12,9 +12,17 @@ defined('BASELAYER') || exit;
  */
 $site = $app->data['site'];
 ?>
-<?php if ($site['intro'] !== '') : ?>
+<?php if ($site['intro'] !== '' || $site['image'] !== null) : ?>
 <section class="intro">
+<?php if ($site['image'] !== null) : ?>
+  <figure class="intro-image">
+    <?= $app->img($site['image'], $site['title'], '(min-width: 60em) 50vw, 100vw', false) ?>
+
+  </figure>
+<?php endif; ?>
+  <div class="intro-text">
 <?= render_text($site['intro']) ?>
+  </div>
 </section>
 <?php endif; ?>
 <?php if ($fresh) : ?>

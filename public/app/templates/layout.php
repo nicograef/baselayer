@@ -30,7 +30,7 @@ $custom = $app->customCssUrl();
 <?php if ($site['bg'] === '') : ?>
 <meta name="color-scheme" content="light dark">
 <?php endif; ?>
-<title><?= e($title === '' ? $siteTitle : $title . ' – ' . $siteTitle) ?></title>
+<title><?= e($title === '' ? $siteTitle . ($site['tagline'] !== '' ? ' – ' . $site['tagline'] : '') : $title . ' – ' . $siteTitle) ?></title>
 <?php if ($description !== '') : ?>
 <meta name="description" content="<?= e($description) ?>">
 <meta property="og:description" content="<?= e($description) ?>">

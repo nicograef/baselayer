@@ -135,7 +135,15 @@ has "tagline is escaped" '<p class="site-tagline">Reporter &amp; &lt;writer&gt;<
 has "footer text links its address" '© Ada, <a href="https://example.org/me">example.org/me</a>'
 has "own colours switch the dark variant off" '<html lang="en" class="fixed">'
 has "own stylesheet is linked" '/assets/custom.css?v='
-status "own stylesheet is served" 200 "$(req GET /assets/custom.css)"
+CUSTOM="$(grep -o '/assets/custom\.css?v=[a-f0-9]*' "$BODY" | head -1 || true)"
+status "own stylesheet is served" 200 "$(req GET "$CUSTOM")"
+header "the linked version is kept for long" 'Cache-Control: public, max-age=31536000, immutable'
+has "own stylesheet tells the browser the palette is dark" 'color-scheme: dark;'
+status "another version of the own stylesheet answers" 200 "$(req GET '/assets/custom.css?v=00000000')"
+header "another version is not kept" 'Cache-Control: no-cache'
+if grep -qiF 'immutable' "$HEAD"; then fail "another version is never immutable"; else ok "another version is never immutable"; fi
+status "own stylesheet without a version answers" 200 "$(req GET /assets/custom.css)"
+header "no version is not kept" 'Cache-Control: no-cache'
 header "own stylesheet is CSS" 'text/css'
 has "own stylesheet sets the colours" '--bg: #101010; --fg: #fafafa; --accent: #ff0000;'
 has "own stylesheet loads the shipped font" 'url("fonts/inter-latin.woff2")'
@@ -143,9 +151,13 @@ status "font file is served" 200 "$(req GET /assets/fonts/inter-latin.woff2)"
 header "font file is a font" 'font/woff2'
 GOT="$(req GET /assets/fonts/inter-LICENSE.txt)"
 if [[ "$GOT" == 403 || "$GOT" == 404 ]]; then ok "only .woff2 is served from fonts/"; else fail "only .woff2 is served from fonts/ (status $GOT)"; fi
-status "settings without a tick return to the theme" 303 "$(req POST /admin/settings "${SITE[@]}" -d 'bg=%23101010' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
+status "settings without a tick return to the theme" 303 "$(req POST /admin/settings "${SITE[@]}" --data-urlencode 'tagline=Kept line' -d 'bg=%23101010' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
 req GET / >/dev/null
 lacks "theme colours are back" 'class="fixed"'
+lacks "no own stylesheet is left" 'assets/custom.css'
+req GET /admin/settings >/dev/null
+has "colour fields start from the theme's background" 'value="#ffffff"'
+has "colour fields start from the theme's text colour" 'value="#111111"'
 
 # ── Entry with an image ──
 php -r '
@@ -163,10 +175,13 @@ status "a javascript: link is refused" 422 "$(req POST /admin/save -F "csrf=$TOK
 status "entry with image saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work' -F 'summary=A <b>short</b> line.' -F $'text=# Heading\n\nBody with https://example.org/x.' -F 'link=example.org/story' -F 'label=Read <it>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
 req GET /admin >/dev/null
 ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
-status "a refused edit answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F 'alt=Typed alt')"
+status "a refused edit answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F 'alt=Typed alt' -F 'label=Typed label')"
 has "a refused edit keeps the typed alt text" 'value="Typed alt"'
+has "a refused edit keeps the typed label" 'value="Typed label"'
 status "second entry saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work')"
 status "page saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F 'title=Imprint' -F 'slug=impressum' -F 'footer=1' -F 'text=Responsible: Ada')"
+req GET / >/dev/null
+has "saving entries and pages keeps the site settings" '<p class="site-tagline">Kept line</p>'
 
 FILES="$(find "$DOCROOT/media" -name '*.webp' | wc -l | tr -d ' ')"
 if [[ "$FILES" == 3 ]]; then ok "upload became three WebP sizes"; else fail "upload became three WebP sizes (found $FILES)"; fi
@@ -194,6 +209,25 @@ has "link got https and shows its label" '<a href="https://example.org/story">Re
 status "old WordPress form with a trailing slash opens" 200 "$(req GET /first-work/)"
 status "same title got a numbered address" 200 "$(req GET /first-work-2)"
 status "page opens" 200 "$(req GET /impressum)"
+
+# ── Image on the start page ──
+HOME_FORM=(-F "csrf=$TOKEN" -F 'title=Ada' -F 'tagline=Kept line' -F 'intro=Hello.' -F 'theme=gallery' -F 'lang=en')
+status "start page image saves" 303 "$(req POST /admin/settings "${HOME_FORM[@]}" -F 'alt=Ada at <work>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
+req GET / >/dev/null
+has "start page shows its image" '<figure class="intro-image">'
+has "start page image has its alt text" 'alt="Ada at &lt;work&gt;"'
+has "start page title carries the tagline" '<title>Ada – Kept line</title>'
+status "a PHP file as start page image is refused" 303 "$(req POST /admin/settings "${HOME_FORM[@]}" -F "image=@$WORK/shell.jpg;type=image/jpeg")"
+req GET /admin/settings >/dev/null
+has "the refusal is reported" 'class="notice error"'
+req GET / >/dev/null
+has "the refused upload keeps the old image" '<figure class="intro-image">'
+BEFORE="$(find "$DOCROOT/media" -name '*.webp' | wc -l | tr -d ' ')"
+status "start page image is removed" 303 "$(req POST /admin/settings "${HOME_FORM[@]}" -F 'removeImage=1')"
+req GET / >/dev/null
+lacks "start page shows no image" 'intro-image'
+AFTER="$(find "$DOCROOT/media" -name '*.webp' | wc -l | tr -d ' ')"
+if [[ "$((BEFORE - AFTER))" == 3 ]]; then ok "its three files are gone"; else fail "its three files are gone ($BEFORE before, $AFTER after)"; fi
 status "sitemap answers" 200 "$(req GET /sitemap.xml)"
 has "sitemap lists the entry" '/first-work</loc>'
 status "index.php opens the home page" 200 "$(req GET /index.php)"

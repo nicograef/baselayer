@@ -47,7 +47,7 @@ final class Admin
         if ($post) {
             // PHP drops the whole body of a request above post_max_size; the token is then missing too.
             if ($_POST === [] && (int) App::server('CONTENT_LENGTH') > 0) {
-                $_SESSION['flash'] = ['text' => $this->app->t('err_image_size', (string) Images::limitMb()), 'error' => true];
+                $this->flash('err_image_size', true);
                 $this->redirect();
             }
             if (!$auth->csrfValid($_POST['csrf'] ?? null)) {
@@ -99,9 +99,9 @@ final class Admin
         exit;
     }
 
-    private function flash(string $key): void
+    private function flash(string $key, bool $error = false): void
     {
-        $_SESSION['flash'] = ['text' => $this->app->t($key), 'error' => false];
+        $_SESSION['flash'] = ['text' => $this->app->t($key, (string) Images::limitMb()), 'error' => $error];
     }
 
     private static function post(string $key, int $max, bool $multiline = false): string
@@ -266,17 +266,28 @@ final class Admin
     private function settings(): void
     {
         $theme = self::post('theme', 40);
+        $old = $this->app->data['site']['image'];
+        $upload = $this->app->images->store($_FILES['image'] ?? null);
+        $image = is_array($upload) ? $upload : (isset($_POST['removeImage']) ? null : $old);
+        if ($image !== null) {
+            $image['alt'] = self::post('alt', 300);
+        }
         $site = Store::normalize(['site' => [
             'title' => self::post('title', 120),
             'tagline' => self::post('tagline', 200),
             'intro' => self::post('intro', 5000, true),
+            'image' => $image,
             'footer' => self::post('footer', 300),
             'lang' => self::post('lang', 5),
             'theme' => in_array($theme, $this->app->themes(), true) ? $theme : $this->app->theme(),
             'font' => self::post('font', 40),
         ] + (isset($_POST['colors']) ? ['bg' => self::post('bg', 7), 'fg' => self::post('fg', 7), 'accent' => self::post('accent', 7)] : [])])['site'];
         $this->app->store->changeSite(static fn (array $data): array => ['site' => $site] + $data);
-        $this->flash('ok_saved');
+        if ($old !== null && $old['id'] !== ($image['id'] ?? '')) {
+            $this->app->images->delete($old);
+        }
+        // A refused image leaves the other settings saved, so nothing typed is lost.
+        is_string($upload) ? $this->flash($upload, true) : $this->flash('ok_saved');
         $this->redirect('settings');
     }
 

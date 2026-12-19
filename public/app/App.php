@@ -198,9 +198,9 @@ final class App
         $this->page('home', [
             'slug' => '',
             'title' => '',
-            'description' => $site['tagline'] !== '' ? $site['tagline'] : clip($site['intro'], 160),
+            'description' => $site['intro'] !== '' ? clip($site['intro'], 160) : $site['tagline'],
             'canonical' => $this->absolute(),
-            'image' => $this->data['entries'][0]['image'] ?? null,
+            'image' => $site['image'] ?? $this->data['entries'][0]['image'] ?? null,
             'fresh' => $this->data['entries'] === [] && !$this->auth->configured(),
         ]);
     }
@@ -230,8 +230,11 @@ final class App
     private function customCss(): void
     {
         header('Content-Type: text/css; charset=utf-8');
-        header('Cache-Control: public, max-age=31536000, immutable');
-        echo custom_css($this->data['site']);
+        $css = custom_css($this->data['site']);
+        // Only the address a page links right now may be kept for long; any other version is checked again.
+        $current = $css !== '' && ($_GET['v'] ?? '') === hash('crc32b', $css);
+        header('Cache-Control: ' . ($current ? 'public, max-age=31536000, immutable' : 'no-cache'));
+        echo $css;
     }
 
     private function robots(): void

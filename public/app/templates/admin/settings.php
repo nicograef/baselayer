@@ -16,7 +16,7 @@ $current = $app->theme();
 $colors = $site['bg'] !== '' ? $site : $app->themeColors();
 ?>
 <h1><?= e($app->t('settings')) ?></h1>
-<form method="post" action="<?= e($app->url('admin/settings')) ?>">
+<form method="post" action="<?= e($app->url('admin/settings')) ?>" enctype="multipart/form-data">
   <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
 
   <label for="title"><?= e($app->t('s_title')) ?></label>
@@ -29,6 +29,19 @@ $colors = $site['bg'] !== '' ? $site : $app->themeColors();
   <label for="intro"><?= e($app->t('s_intro')) ?></label>
   <textarea id="intro" name="intro" rows="5" maxlength="5000" aria-describedby="intro-help"><?= e($site['intro']) ?></textarea>
   <p class="help" id="intro-help"><?= e($app->t('f_text_help')) ?></p>
+
+  <label for="image"><?= e($app->t($site['image'] === null ? 's_image' : 's_image_replace')) ?></label>
+<?php if ($site['image'] !== null) : ?>
+  <img class="preview" src="<?= e($app->url($app->imagePath($site['image'], $site['image']['widths'][0]))) ?>" alt="">
+<?php endif; ?>
+  <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="image-help">
+  <p class="help" id="image-help"><?= e($app->t('s_image_help')) ?></p>
+<?php if ($site['image'] !== null) : ?>
+  <label class="check"><input type="checkbox" name="removeImage" value="1"> <?= e($app->t('f_image_remove')) ?></label>
+<?php endif; ?>
+  <label for="alt"><?= e($app->t('f_alt')) ?></label>
+  <input id="alt" name="alt" maxlength="300" value="<?= e($site['image']['alt'] ?? '') ?>" aria-describedby="alt-help">
+  <p class="help" id="alt-help"><?= e($app->t('s_alt_help')) ?></p>
 
   <label for="footer"><?= e($app->t('s_footer')) ?></label>
   <input id="footer" name="footer" maxlength="300" value="<?= e($site['footer']) ?>" aria-describedby="footer-help">
