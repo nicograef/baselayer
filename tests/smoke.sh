@@ -18,11 +18,13 @@ HEAD="$WORK/head"
 SERVER_PID=""
 FAILED=0
 APACHE=0
+# The fixture theme of "Theme folder", below the served folder.
+FIXTURE=(themes/fixture.css themes/fixture assets/stray.js)
 
 cleanup() {
   [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
-  # The fixture theme of "Theme folder"; under Apache it lies in the served folder, not in $WORK.
-  [[ -z "${DOCROOT:-}" ]] || rm -rf "$DOCROOT/themes/fixture.css" "$DOCROOT/themes/fixture" "$DOCROOT/assets/stray.js"
+  # Under Apache the fixture theme lies in the served folder, not in $WORK.
+  [[ -z "${DOCROOT:-}" ]] || rm -rf "${FIXTURE[@]/#/$DOCROOT/}"
   rm -rf "${WORK:?}"
 }
 trap cleanup EXIT
@@ -284,8 +286,7 @@ req GET /nope >/dev/null
 header "not found is noindex" 'X-Robots-Tag: noindex'
 
 # ── Theme folder ──
-# Under Apache the test runs as root: www-data needs to read the files and enter the folders.
-mkdir -p -m 755 "$DOCROOT/themes/fixture" "$DOCROOT/themes/fixture/admin" "$DOCROOT/themes/fixture/sub"
+mkdir -p "$DOCROOT/themes/fixture/admin" "$DOCROOT/themes/fixture/sub"
 cat >"$DOCROOT/themes/fixture.css" <<'CSS'
 :root { --bg: #fefefe; }
 CSS
@@ -319,11 +320,11 @@ STRAY=(assets/stray.js themes/fixture/other.js themes/fixture/sub/script.js them
 for file in themes/fixture/script.js "${STRAY[@]}"; do
   printf '// fixture\n' >"$DOCROOT/$file"
 done
-chmod 644 "$DOCROOT/themes/fixture.css" "$DOCROOT/themes/fixture/home.php" "$DOCROOT/themes/fixture/admin/dashboard.php" \
-  "$DOCROOT/themes/fixture/logo.webp" "$DOCROOT/themes/fixture/script.js" "${STRAY[@]/#/$DOCROOT/}"
+# Under Apache the test runs as root: www-data needs to read the files and enter the folders.
+chmod -R a+rX "${FIXTURE[@]/#/$DOCROOT/}"
 
-THEME_FORM=(-F "csrf=$TOKEN" -F 'title=Ada' -F 'tagline=Kept line' -F 'intro=Hello.' -F 'lang=en')
-status "fixture theme is picked" 303 "$(req POST /admin/settings "${THEME_FORM[@]}" -F 'theme=fixture')"
+# The later theme field replaces the one of HOME_FORM.
+status "fixture theme is picked" 303 "$(req POST /admin/settings "${HOME_FORM[@]}" -F 'theme=fixture')"
 req GET / >/dev/null
 has "theme template replaces the shared one" 'id="fixture-home"'
 lacks "the shared start page is gone" 'class="entries"'
@@ -349,7 +350,7 @@ if [[ "$APACHE" == 1 ]]; then
   header "theme script is JavaScript" 'text/javascript'
   header "theme script is cached for good" 'immutable'
 fi
-status "theme is reset" 303 "$(req POST /admin/settings "${THEME_FORM[@]}" -F 'theme=gallery')"
+status "theme is reset" 303 "$(req POST /admin/settings "${HOME_FORM[@]}")"
 req GET / >/dev/null
 has "the shared templates are back" 'class="entries"'
 header "a theme without a script keeps the policy" "$CSP"

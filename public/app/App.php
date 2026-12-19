@@ -298,7 +298,9 @@ final class App
         echo $this->sitemapUrl('', (int) @filemtime($this->store->dir . '/site.php'));
         foreach (['entries', 'pages'] as $kind) {
             foreach ($this->data[$kind] as $item) {
-                echo has_page($item, $kind) ? $this->sitemapUrl($item['slug'], $item['updated']) : '';
+                if (has_page($item, $kind)) {
+                    echo $this->sitemapUrl($item['slug'], $item['updated']);
+                }
             }
         }
         echo "</urlset>\n";
