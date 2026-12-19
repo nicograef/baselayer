@@ -19,7 +19,7 @@ SERVER_PID=""
 FAILED=0
 APACHE=0
 # The fixture theme of "Theme folder", below the served folder.
-FIXTURE=(themes/fixture.css themes/fixture assets/stray.js)
+FIXTURE=(themes/fixture.css themes/fixture themes/script.js assets/script.js assets/stray.js)
 
 cleanup() {
   [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
@@ -87,6 +87,12 @@ if [[ -z "$(find "$ROOT/public" -name '*.js')$(find "$ROOT/public/themes" -minde
   ok "the repository ships no script and no theme folder"
 else
   fail "the repository ships no script and no theme folder"
+fi
+# Apache's own mime.types may know .js, so the served type cannot prove this line.
+if grep -qxF 'AddType text/javascript .js' "$ROOT/public/.htaccess"; then
+  ok "the release names the type of a script"
+else
+  fail "the release names the type of a script"
 fi
 
 # ── Fresh install ──
@@ -217,7 +223,7 @@ status "image is served" 200 "$(req GET "$IMAGE")"
 header "image is served as WebP" 'image/webp'
 
 status "entry page opens" 200 "$(req GET /first-work)"
-has "info line shows on the entry page" '<p class="item-info">GEO'
+has "info line shows on the entry page" '<p class="item-info">GEO · June &lt;2025&gt;</p>'
 has "text heading renders" '<h2>Heading</h2>'
 has "bare address became a link" '<a href="https://example.org/x">example.org/x</a>'
 has "link got https and shows its label" '<a href="https://example.org/story">Read &lt;it&gt;</a>'
@@ -271,6 +277,8 @@ status "link-only entry saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F k
 status "entry with a text saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Third Work' -F 'text=Body of the third.')"
 req GET /admin/entries/new >/dev/null
 has "the form explains a link-only entry" 'has no page; its card opens the link'
+req GET /admin/pages/new >/dev/null
+lacks "a page's form leaves the link-only rule out" 'has no page'
 req GET / >/dev/null
 has "link-only card opens the link" '<a class="entry-card" href="https://example.org/linked">'
 status "link-only address redirects" 301 "$(req GET /linked-story)"
@@ -303,6 +311,7 @@ defined('BASELAYER') || exit;
 ?>
 <p id="fixture-home"><?= e($app->data['site']['title']) ?></p>
 PHP
+sed 's/fixture-home/fixture-404/' "$DOCROOT/themes/fixture/home.php" >"$DOCROOT/themes/fixture/404.php"
 cat >"$DOCROOT/themes/fixture/admin/dashboard.php" <<'PHP'
 <?php
 
@@ -315,8 +324,8 @@ defined('BASELAYER') || exit;
 <p>fixture-admin</p>
 PHP
 php -r 'imagewebp(imagecreatetruecolor(8, 8), $argv[1]);' "$DOCROOT/themes/fixture/logo.webp"
-# The one script and four files the whitelist must not serve.
-STRAY=(assets/stray.js themes/fixture/other.js themes/fixture/sub/script.js themes/fixture/notes.txt)
+# The one script and six files the whitelist must not serve.
+STRAY=(assets/stray.js themes/script.js assets/script.js themes/fixture/other.js themes/fixture/sub/script.js themes/fixture/notes.txt)
 for file in themes/fixture/script.js "${STRAY[@]}"; do
   printf '// fixture\n' >"$DOCROOT/$file"
 done
@@ -330,6 +339,8 @@ has "theme template replaces the shared one" 'id="fixture-home"'
 lacks "the shared start page is gone" 'class="entries"'
 req GET /third-work >/dev/null
 has "a missing theme template falls back" 'class="item'
+status "an unknown address still answers 404" 404 "$(req GET /nope)"
+has "theme template replaces the not-found page" 'id="fixture-404"'
 status "theme template is not served as a file" 404 "$(req GET /themes/fixture/home.php)"
 lacks "a theme template prints nothing when requested" 'fixture-home'
 req GET /admin >/dev/null
@@ -339,9 +350,14 @@ status "theme image is served" 200 "$(req GET /themes/fixture/logo.webp)"
 header "theme image is WebP" 'image/webp'
 status "theme script is served" 200 "$(req GET /themes/fixture/script.js)"
 status "a script outside a theme folder is not served" 404 "$(req GET /assets/stray.js)"
+status "the script's name in themes/ is not served" 404 "$(req GET /themes/script.js)"
+status "the script's name in assets/ is not served" 404 "$(req GET /assets/script.js)"
 status "a second script in a theme folder is not served" 404 "$(req GET /themes/fixture/other.js)"
 status "a deeper theme file is not served" 404 "$(req GET /themes/fixture/sub/script.js)"
 status "another type in a theme folder is not served" 404 "$(req GET /themes/fixture/notes.txt)"
+# Apache's mod_dir would answer 301 and so tell which folders exist.
+status "a theme folder is not announced" 404 "$(req GET /themes/fixture)"
+status "a folder in a theme folder is not announced" 404 "$(req GET /themes/fixture/sub)"
 req GET / >/dev/null
 header "a theme script opens script-src on public pages" "${CSP/font-src \'self\'; /font-src \'self\'; script-src \'self\'; }"
 has "the shared layout loads the theme script" "<script defer src=\"$PREFIX/themes/fixture/script.js?v="
@@ -350,6 +366,25 @@ if [[ "$APACHE" == 1 ]]; then
   header "theme script is JavaScript" 'text/javascript'
   header "theme script is cached for good" 'immutable'
 fi
+# The other two templates come last: the checks above need the shared layout and entry page.
+sed 's/fixture-home/fixture-item/' "$DOCROOT/themes/fixture/home.php" >"$DOCROOT/themes/fixture/item.php"
+cat >"$DOCROOT/themes/fixture/layout.php" <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace Baselayer;
+
+defined('BASELAYER') || exit;
+
+/** @var string $content */
+?>
+<div id="fixture-layout"><?= $content ?></div>
+PHP
+chmod a+r "$DOCROOT/themes/fixture/item.php" "$DOCROOT/themes/fixture/layout.php"
+req GET /third-work >/dev/null
+has "theme template replaces the entry page" 'id="fixture-item"'
+has "theme template replaces the layout" '<div id="fixture-layout">'
 status "theme is reset" 303 "$(req POST /admin/settings "${HOME_FORM[@]}")"
 req GET / >/dev/null
 has "the shared templates are back" 'class="entries"'
@@ -410,6 +445,10 @@ if [[ "$APACHE" == 1 ]]; then
   rm -f "$DOCROOT/notes.txt" "$DOCROOT/media/x.php"
   req GET /themes/paper.css >/dev/null
   header "static files are cached for good" 'immutable'
+  if [[ -n "$PREFIX" ]]; then
+    REDIRECT="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE_URL")"
+    if [[ "$REDIRECT" == "301 $BASE_URL/" ]]; then ok "the install folder gets its slash"; else fail "the install folder gets its slash (got $REDIRECT)"; fi
+  fi
   REDIRECT="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: example.org' "$BASE_URL/admin")"
   if [[ "$REDIRECT" == "301 https://example.org$PREFIX/admin" ]]; then ok "HTTP is redirected to HTTPS"; else fail "HTTP is redirected to HTTPS (got $REDIRECT)"; fi
 else
