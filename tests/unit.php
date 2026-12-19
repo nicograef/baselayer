@@ -99,6 +99,11 @@ $same('item has no info line by default', Store::item([])['info'], '');
 $same('item keeps a change time', Store::item(['updated' => 1750000000])['updated'], 1750000000);
 $same('item has no change time by default', [Store::item([])['updated'], Store::item(['updated' => -5])['updated'], Store::item(['updated' => '1750000000'])['updated']], [0, 0, 0]);
 
+$same('has_page is true for a page', has_page(['text' => '', 'link' => 'https://example.org'], 'pages'), true);
+$same('has_page is true for an entry with text and link', has_page(['text' => 'Body', 'link' => 'https://example.org'], 'entries'), true);
+$same('has_page is true for an entry with neither', has_page(['text' => '', 'link' => ''], 'entries'), true);
+$same('has_page is false for a link-only entry', has_page(['text' => '', 'link' => 'https://example.org'], 'entries'), false);
+
 $same('hex_color lowers a colour', hex_color('#AbCdEf'), '#abcdef');
 $same('hex_color refuses CSS', hex_color('#fff;}body{'), '');
 $same('mix blends two colours', mix('#000000', '#ffffff', .5), '#808080');

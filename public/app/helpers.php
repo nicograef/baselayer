@@ -99,6 +99,16 @@ function safe_url(string $url): string
     return $url;
 }
 
+/**
+ * Whether an item has a page of its own: a page always, an entry unless it is only a link.
+ *
+ * @param array{text: string, link: string} $item
+ */
+function has_page(array $item, string $kind): bool
+{
+    return $kind === 'pages' || $item['text'] !== '' || $item['link'] === '';
+}
+
 /** Host of a link without "www.", shown as the link's label. */
 function link_host(string $url): string
 {

@@ -157,10 +157,10 @@ It then saves "Third Work" with a text. The entries are then `third-work`, `link
 
 ### Acceptance criteria
 
-- [ ] `make lint stan unit` exits 0.
-- [ ] `grep -cF -e 'has_page is true for a page' -e 'has_page is true for an entry with text and link' -e 'has_page is true for an entry with neither' -e 'has_page is false for a link-only entry' tests/unit.php` prints 4.
-- [ ] `VERBOSE=1 bash tests/smoke.sh | grep -cF -e 'PASS: the form explains a link-only entry' -e 'PASS: link-only card opens the link' -e 'PASS: link-only address redirects' -e 'PASS: the redirect leads to the start page' -e 'PASS: the redirect is checked again' -e 'PASS: pager skips the link-only entry' -e 'PASS: sitemap omits the link-only entry' -e 'PASS: sitemap dates the start page' -e 'PASS: sitemap dates a saved item' -e 'PASS: not found is noindex' -e 'smoke: ok'` prints 11.
-- [ ] `make check-docs HANDBOOK=<clone>` exits 0 and prints nothing.
+- [x] `make lint stan unit` exits 0.
+- [x] `grep -cF -e 'has_page is true for a page' -e 'has_page is true for an entry with text and link' -e 'has_page is true for an entry with neither' -e 'has_page is false for a link-only entry' tests/unit.php` prints 4.
+- [x] `VERBOSE=1 bash tests/smoke.sh | grep -cF -e 'PASS: the form explains a link-only entry' -e 'PASS: link-only card opens the link' -e 'PASS: link-only address redirects' -e 'PASS: the redirect leads to the start page' -e 'PASS: the redirect is checked again' -e 'PASS: pager skips the link-only entry' -e 'PASS: sitemap omits the link-only entry' -e 'PASS: sitemap dates the start page' -e 'PASS: sitemap dates a saved item' -e 'PASS: not found is noindex' -e 'smoke: ok'` prints 11.
+- [x] `make check-docs HANDBOOK=<clone>` exits 0 and prints nothing.
 
 ## Phase 3: Theme templates
 

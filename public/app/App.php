@@ -10,6 +10,7 @@ defined('BASELAYER') || exit;
  * Routes a request and renders the public site.
  *
  * @phpstan-import-type Image from Types
+ * @phpstan-import-type Item from Types
  * @phpstan-import-type Data from Types
  */
 final class App
@@ -209,11 +210,19 @@ final class App
     {
         $found = Store::find($this->data, 'slug', $slug);
         if ($found === null) {
+            header('X-Robots-Tag: noindex');
             $this->page('404', ['slug' => null, 'title' => $this->t('not_found'), 'description' => '', 'canonical' => '', 'image' => null], 404);
             return;
         }
         [$kind, $index] = $found;
         $item = $this->data[$kind][$index];
+        if (!has_page($item, $kind)) {
+            // Its card opens the link; the old address stays valid and is checked again once the entry gets a text.
+            http_response_code(301);
+            header('Location: ' . $this->url());
+            header('Cache-Control: no-cache');
+            return;
+        }
         $this->page('item', [
             'slug' => $slug,
             'title' => $item['title'],
@@ -222,9 +231,24 @@ final class App
             'image' => $item['image'],
             'item' => $item,
             'kind' => $kind,
-            'previous' => $kind === 'entries' ? ($this->data['entries'][$index - 1] ?? null) : null,
-            'next' => $kind === 'entries' ? ($this->data['entries'][$index + 1] ?? null) : null,
+            'previous' => $kind === 'entries' ? $this->neighbour($index, -1) : null,
+            'next' => $kind === 'entries' ? $this->neighbour($index, 1) : null,
         ]);
+    }
+
+    /**
+     * The nearest entry before (-1) or after (1) $index that has a page.
+     *
+     * @return Item|null
+     */
+    private function neighbour(int $index, int $step): ?array
+    {
+        for ($i = $index + $step; isset($this->data['entries'][$i]); $i += $step) {
+            if (has_page($this->data['entries'][$i], 'entries')) {
+                return $this->data['entries'][$i];
+            }
+        }
+        return null;
     }
 
     private function customCss(): void
@@ -247,10 +271,20 @@ final class App
     {
         header('Content-Type: application/xml; charset=utf-8');
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-        echo '  <url><loc>' . e($this->absolute()) . "</loc></url>\n";
-        foreach ([...$this->data['entries'], ...$this->data['pages']] as $item) {
-            echo '  <url><loc>' . e($this->absolute($item['slug'])) . "</loc></url>\n";
+        // Every content change rewrites site.php, so its change time is the start page's.
+        echo $this->sitemapUrl('', (int) @filemtime($this->store->dir . '/site.php'));
+        foreach (['entries', 'pages'] as $kind) {
+            foreach ($this->data[$kind] as $item) {
+                echo has_page($item, $kind) ? $this->sitemapUrl($item['slug'], $item['updated']) : '';
+            }
         }
         echo "</urlset>\n";
+    }
+
+    /** One sitemap line; a time of 0 is unknown and prints no date. */
+    private function sitemapUrl(string $path, int $time): string
+    {
+        return '  <url><loc>' . e($this->absolute($path)) . '</loc>'
+            . ($time > 0 ? '<lastmod>' . gmdate('Y-m-d', $time) . '</lastmod>' : '') . "</url>\n";
     }
 }

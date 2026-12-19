@@ -34,6 +34,7 @@ Dot files such as `.htaccess` must be uploaded too; some FTP programs hide them.
 
 Text fields take plain text. A blank line starts a paragraph and `# ` at the start of a line a heading.
 `[label](https://example.org)` makes a link. Addresses starting with `https://` and mail addresses become links by themselves.
+An entry with a link and no text has no page; its card opens the link.
 
 ## Maintain
 

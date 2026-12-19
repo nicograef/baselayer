@@ -253,6 +253,25 @@ if [[ -s "$DOCROOT/data/site.bak.php" ]]; then ok "previous version is kept"; el
 MODE="$(php -r 'printf("%o", fileperms($argv[1]) & 0777);' "$DOCROOT/data/auth.bak.php")"
 if [[ "$MODE" == 600 ]]; then ok "the backup of auth.php is 0600"; else fail "the backup of auth.php is 0600 (mode $MODE)"; fi
 
+# ── Link-only entry ──
+status "link-only entry saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Linked Story' -F 'summary=Told elsewhere.' -F 'link=example.org/linked')"
+status "entry with a text saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Third Work' -F 'text=Body of the third.')"
+req GET /admin/entries/new >/dev/null
+has "the form explains a link-only entry" 'has no page; its card opens the link'
+req GET / >/dev/null
+has "link-only card opens the link" '<a class="entry-card" href="https://example.org/linked">'
+status "link-only address redirects" 301 "$(req GET /linked-story)"
+if tr -d '\r' <"$HEAD" | grep -qix "location: $PREFIX/"; then ok "the redirect leads to the start page"; else fail "the redirect leads to the start page"; fi
+header "the redirect is checked again" 'Cache-Control: no-cache'
+req GET /third-work >/dev/null
+has "pager skips the link-only entry" "rel=\"next\" href=\"$PREFIX/first-work-2\""
+req GET /sitemap.xml >/dev/null
+lacks "sitemap omits the link-only entry" '/linked-story</loc>'
+has "sitemap dates the start page" "$BASE_URL/</loc><lastmod>"
+if grep -Eq '/third-work</loc><lastmod>[0-9]{4}-[0-9]{2}-[0-9]{2}</lastmod>' "$BODY"; then ok "sitemap dates a saved item"; else fail "sitemap dates a saved item"; fi
+req GET /nope >/dev/null
+header "not found is noindex" 'X-Robots-Tag: noindex'
+
 # ── Logout, throttle ──
 status "logout" 303 "$(req POST /admin/logout -d "csrf=$TOKEN")"
 status "admin asks for the password again" 200 "$(req GET /admin/settings)"

@@ -34,7 +34,7 @@ $site = $app->data['site'];
 <ul class="entries">
 <?php foreach ($app->data['entries'] as $index => $entry) : ?>
   <li class="entry<?= $entry['image'] === null ? ' entry-plain' : '' ?>">
-    <a class="entry-card" href="<?= e($app->url($entry['slug'])) ?>">
+    <a class="entry-card" href="<?= e(has_page($entry, 'entries') ? $app->url($entry['slug']) : $entry['link']) ?>">
 <?php if ($entry['image'] !== null) : ?>
       <?= $app->img($entry['image'], $entry['title'], '(min-width: 40em) 30rem, 100vw', $index > 1) ?>
 
