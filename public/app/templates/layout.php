@@ -21,6 +21,7 @@ $menu = array_filter($app->data['pages'], static fn (array $p): bool => !$p['foo
 $footerPages = array_filter($app->data['pages'], static fn (array $p): bool => $p['footer']);
 $home = $slug === '';
 $custom = $app->customCssUrl();
+$script = $app->themeScript();
 ?>
 <!doctype html>
 <html lang="<?= e($site['lang']) ?>"<?= $site['bg'] !== '' ? ' class="fixed"' : '' ?>>
@@ -50,6 +51,9 @@ $custom = $app->customCssUrl();
 <link rel="stylesheet" href="<?= e($app->asset('themes/' . $app->theme() . '.css')) ?>">
 <?php if ($custom !== '') : ?>
 <link rel="stylesheet" href="<?= e($custom) ?>">
+<?php endif; ?>
+<?php if ($script !== '') : ?>
+<script defer src="<?= e($script) ?>"></script>
 <?php endif; ?>
 </head>
 <body>

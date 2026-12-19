@@ -49,9 +49,10 @@ final class App
             $path = substr($path, strlen($this->base));
         }
         $path = trim($path, '/');
-        $this->headers();
+        $admin = $path === 'admin' || str_starts_with($path, 'admin/');
+        $this->headers($admin);
 
-        if ($path === 'admin' || str_starts_with($path, 'admin/')) {
+        if ($admin) {
             require __DIR__ . '/Admin.php';
             (new Admin($this))->handle(substr($path, 6));
             return;
@@ -89,7 +90,7 @@ final class App
         return ($this->https ? 'https' : 'http') . '://' . $host . $this->url($path);
     }
 
-    /** URL of a shipped stylesheet with its mtime, so the long cache lifetime never serves a stale file. */
+    /** URL of any whitelisted file with its mtime, so the long cache lifetime never serves a stale file. */
     public function asset(string $file): string
     {
         $mtime = @filemtime($this->root . '/' . $file);
@@ -107,6 +108,13 @@ final class App
     {
         $wanted = $this->data['site']['theme'];
         return is_file($this->root . '/themes/' . $wanted . '.css') ? $wanted : 'paper';
+    }
+
+    /** URL of the theme folder's script, or '' when the theme brings none. */
+    public function themeScript(): string
+    {
+        $file = 'themes/' . $this->theme() . '/script.js';
+        return is_file($this->root . '/' . $file) ? $this->asset($file) : '';
     }
 
     /**
@@ -182,10 +190,13 @@ final class App
         return $this->root . '/app/templates/' . $template . '.php';
     }
 
-    private function headers(): void
+    private function headers(bool $admin): void
     {
-        // No script-src: Baselayer ships no JavaScript, and none can be injected.
-        header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        // Baselayer ships no JavaScript, so there is no script-src and none can be injected.
+        // A theme folder may bring one script: its own file is then allowed on public pages, never in the admin.
+        $script = !$admin && $this->themeScript() !== '' ? "script-src 'self'; " : '';
+        header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; " . $script
+            . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: strict-origin-when-cross-origin');

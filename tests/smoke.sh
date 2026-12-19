@@ -22,7 +22,7 @@ APACHE=0
 cleanup() {
   [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
   # The fixture theme of "Theme folder"; under Apache it lies in the served folder, not in $WORK.
-  [[ -z "${DOCROOT:-}" ]] || rm -rf "$DOCROOT/themes/fixture.css" "$DOCROOT/themes/fixture"
+  [[ -z "${DOCROOT:-}" ]] || rm -rf "$DOCROOT/themes/fixture.css" "$DOCROOT/themes/fixture" "$DOCROOT/assets/stray.js"
   rm -rf "${WORK:?}"
 }
 trap cleanup EXIT
@@ -77,11 +77,20 @@ header() { if grep -qiF -- "$2" "$HEAD"; then ok "$1"; else fail "$1 (headers la
 csrf() { grep -o 'name="csrf" value="[a-f0-9]*"' "$BODY" | head -1 | cut -d'"' -f4 || true; }
 
 PASSWORD='correct horse battery staple'
+# The whole policy of a site without a theme script.
+CSP="Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+# ── The release ──
+if [[ -z "$(find "$ROOT/public" -name '*.js')$(find "$ROOT/public/themes" -mindepth 1 -type d)" ]]; then
+  ok "the repository ships no script and no theme folder"
+else
+  fail "the repository ships no script and no theme folder"
+fi
 
 # ── Fresh install ──
 status "fresh home answers" 200 "$(req GET /)"
 has "fresh home links to the admin" '/admin'
-header "CSP forbids everything but own images, styles and fonts" "Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+header "CSP forbids everything but own images, styles and fonts" "$CSP"
 header "nosniff is set" 'X-Content-Type-Options: nosniff'
 if grep -qi '^set-cookie' "$HEAD"; then fail "the public site sets no cookie"; else ok "the public site sets no cookie"; fi
 status "unknown address is a 404" 404 "$(req GET /nope)"
@@ -276,7 +285,7 @@ header "not found is noindex" 'X-Robots-Tag: noindex'
 
 # ── Theme folder ──
 # Under Apache the test runs as root: www-data needs to read the files and enter the folders.
-mkdir -p -m 755 "$DOCROOT/themes/fixture" "$DOCROOT/themes/fixture/admin"
+mkdir -p -m 755 "$DOCROOT/themes/fixture" "$DOCROOT/themes/fixture/admin" "$DOCROOT/themes/fixture/sub"
 cat >"$DOCROOT/themes/fixture.css" <<'CSS'
 :root { --bg: #fefefe; }
 CSS
@@ -304,7 +313,14 @@ defined('BASELAYER') || exit;
 ?>
 <p>fixture-admin</p>
 PHP
-chmod 644 "$DOCROOT/themes/fixture.css" "$DOCROOT/themes/fixture/home.php" "$DOCROOT/themes/fixture/admin/dashboard.php"
+php -r 'imagewebp(imagecreatetruecolor(8, 8), $argv[1]);' "$DOCROOT/themes/fixture/logo.webp"
+# The one script and four files the whitelist must not serve.
+STRAY=(assets/stray.js themes/fixture/other.js themes/fixture/sub/script.js themes/fixture/notes.txt)
+for file in themes/fixture/script.js "${STRAY[@]}"; do
+  printf '// fixture\n' >"$DOCROOT/$file"
+done
+chmod 644 "$DOCROOT/themes/fixture.css" "$DOCROOT/themes/fixture/home.php" "$DOCROOT/themes/fixture/admin/dashboard.php" \
+  "$DOCROOT/themes/fixture/logo.webp" "$DOCROOT/themes/fixture/script.js" "${STRAY[@]/#/$DOCROOT/}"
 
 THEME_FORM=(-F "csrf=$TOKEN" -F 'title=Ada' -F 'tagline=Kept line' -F 'intro=Hello.' -F 'lang=en')
 status "fixture theme is picked" 303 "$(req POST /admin/settings "${THEME_FORM[@]}" -F 'theme=fixture')"
@@ -317,9 +333,26 @@ status "theme template is not served as a file" 404 "$(req GET /themes/fixture/h
 lacks "a theme template prints nothing when requested" 'fixture-home'
 req GET /admin >/dev/null
 lacks "admin templates are never replaced" 'fixture-admin'
+header "the admin never allows a script" "font-src 'self'; form-action 'self'"
+status "theme image is served" 200 "$(req GET /themes/fixture/logo.webp)"
+header "theme image is WebP" 'image/webp'
+status "theme script is served" 200 "$(req GET /themes/fixture/script.js)"
+status "a script outside a theme folder is not served" 404 "$(req GET /assets/stray.js)"
+status "a second script in a theme folder is not served" 404 "$(req GET /themes/fixture/other.js)"
+status "a deeper theme file is not served" 404 "$(req GET /themes/fixture/sub/script.js)"
+status "another type in a theme folder is not served" 404 "$(req GET /themes/fixture/notes.txt)"
+req GET / >/dev/null
+header "a theme script opens script-src on public pages" "${CSP/font-src \'self\'; /font-src \'self\'; script-src \'self\'; }"
+has "the shared layout loads the theme script" "<script defer src=\"$PREFIX/themes/fixture/script.js?v="
+if [[ "$APACHE" == 1 ]]; then
+  req GET /themes/fixture/script.js >/dev/null
+  header "theme script is JavaScript" 'text/javascript'
+  header "theme script is cached for good" 'immutable'
+fi
 status "theme is reset" 303 "$(req POST /admin/settings "${THEME_FORM[@]}" -F 'theme=gallery')"
 req GET / >/dev/null
 has "the shared templates are back" 'class="entries"'
+header "a theme without a script keeps the policy" "$CSP"
 
 # ── Logout, throttle ──
 status "logout" 303 "$(req POST /admin/logout -d "csrf=$TOKEN")"

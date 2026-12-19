@@ -13,7 +13,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 | `public/app/` | All PHP: `App` (routing, public pages), `Admin`, `Auth`, `Store`, `Images`, `helpers`, `lang`. |
 | `public/app/templates/` | HTML only. Variables arrive through `App::view()` and are declared with `@var`. |
 | `public/themes/*.css` | One file per theme, on the shared HTML of the templates. |
-| `public/themes/<name>/` | A theme folder: a site's own public templates. Installed by FTP, never part of a release. |
+| `public/themes/<name>/` | A theme folder: a site's own public templates, one script and WebP images. Installed by FTP, never part of a release. |
 | `public/assets/fonts/` | Inter and Source Serif 4 from Fontsource 5.3.2, latin and latin-ext, each with its OFL licence. |
 | `public/data/`, `public/media/` | Written at runtime, git-ignored, never part of a release. |
 | `tests/unit.php` | Pure functions. |
@@ -22,7 +22,9 @@ Fewer features is the product: a change that adds an option needs a reason a por
 
 ## Rules
 
-- No dependency: no Composer, no npm, no JavaScript, no CDN, no vendored code. The two fonts in `assets/fonts/` are the only vendored files.
+- No dependency: no Composer, no npm, no CDN, no vendored code. The two fonts in `assets/fonts/` are the only vendored files.
+- Baselayer ships no JavaScript. A theme folder may bring one script, `script.js`.
+- The CSP names `script-src 'self'` only on public pages of a theme with that file, never in the admin.
 - A site's own font and colours reach the page through `custom_css()` only: a key of `FONTS` and values that passed `hex_color()`.
 - A theme names its text font `--text` and wraps its dark palette in `:root:not(.fixed)`; an own palette replaces `--bg`, `--fg`, `--accent`, `--muted`, `--line` and `--card`.
 - PHP 8.3 is the minimum. Use no language feature newer than 8.3; CI runs 8.3 to 8.6.
@@ -36,6 +38,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - A new interface string goes into both languages in `lang.php`; a unit test compares the keys.
 - A shipped theme is CSS only. A layout need that CSS cannot meet changes the shared templates for all themes.
 - A theme folder may replace `layout`, `home`, `item` and `404`, and no admin template. Its templates follow the rules of shared ones.
+- Theme files are whitelisted one folder deep: `script.js` and `.webp` only, addressed through `App::asset()` only.
 - The theme interface is the template variables and the public methods of `App`. A change to them is named as breaking in the commit.
 - Interface text is German and English. Code, comments and docs are English.
 

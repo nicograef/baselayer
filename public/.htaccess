@@ -1,9 +1,10 @@
-# Baselayer: only stylesheets, shipped fonts and processed images are served as files.
+# Baselayer: only stylesheets, shipped fonts, processed images, theme images and the theme script are served as files.
 # Every other request goes to index.php; app/ and data/ deny access.
 Options -Indexes
 AddDefaultCharset utf-8
 AddType image/webp .webp
 AddType font/woff2 .woff2
+AddType text/javascript .js
 DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
@@ -25,6 +26,8 @@ DirectoryIndex index.php
     RewriteRule ^media/[\w-]+\.webp$ - [L]
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^assets/fonts/[\w-]+\.woff2$ - [L]
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^themes/[\w-]+/(script\.js|[\w-]+\.webp)$ - [L]
 
     # END, not L: the rewritten request must not run through these rules again.
     RewriteRule ^ %{ENV:BASE}/index.php [END]
@@ -40,11 +43,12 @@ DirectoryIndex index.php
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     # Image names are random, stylesheet URLs carry ?v=<mtime> and a font file never changes under its name.
-    <FilesMatch "\.(css|webp|woff2)$">
+    # Theme images and the theme script change under their names: their addresses come from asset() only.
+    <FilesMatch "\.(css|js|webp|woff2)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
 </IfModule>
 
 <IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/css application/xml text/plain
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/xml text/plain
 </IfModule>

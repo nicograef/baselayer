@@ -267,8 +267,8 @@ The "Whitelisted files" row names theme images and the theme script.
 
 ### Acceptance criteria
 
-- [ ] `VERBOSE=1 bash tests/smoke.sh | grep -cF -e 'PASS: theme image is served' -e 'PASS: theme image is WebP' -e 'PASS: theme script is served' -e 'PASS: a script outside a theme folder is not served' -e 'PASS: a second script in a theme folder is not served' -e 'PASS: a deeper theme file is not served' -e 'PASS: another type in a theme folder is not served' -e 'PASS: a theme script opens script-src on public pages' -e 'PASS: the shared layout loads the theme script' -e 'PASS: the admin never allows a script' -e 'PASS: a theme without a script keeps the policy' -e 'PASS: the repository ships no script and no theme folder' -e 'smoke: ok'` prints 13.
-- [ ] `sudo make apache VERBOSE=1 | grep -cF -e 'PASS: theme script is JavaScript' -e 'PASS: theme script is cached for good' -e 'smoke: ok'` prints 6: both installs pass.
-- [ ] `grep -c 'ships no JavaScript' README.md AGENTS.md` and `grep -c "script-src 'self'" README.md AGENTS.md` print no `:0`.
-- [ ] `php -l public/index.php` exits 0.
-- [ ] `make check HANDBOOK=<clone>` exits 0 and its output lacks `skipped`.
+- [x] `VERBOSE=1 bash tests/smoke.sh | grep -cF -e 'PASS: theme image is served' -e 'PASS: theme image is WebP' -e 'PASS: theme script is served' -e 'PASS: a script outside a theme folder is not served' -e 'PASS: a second script in a theme folder is not served' -e 'PASS: a deeper theme file is not served' -e 'PASS: another type in a theme folder is not served' -e 'PASS: a theme script opens script-src on public pages' -e 'PASS: the shared layout loads the theme script' -e 'PASS: the admin never allows a script' -e 'PASS: a theme without a script keeps the policy' -e 'PASS: the repository ships no script and no theme folder' -e 'smoke: ok'` prints 13.
+- [x] `sudo make apache VERBOSE=1 | grep -cF -e 'PASS: theme script is JavaScript' -e 'PASS: theme script is cached for good' -e 'smoke: ok'` prints 6: both installs pass.
+- [x] `grep -c 'ships no JavaScript' README.md AGENTS.md` and `grep -c "script-src 'self'" README.md AGENTS.md` print no `:0`.
+- [x] `php -l public/index.php` exits 0.
+- [x] `make check HANDBOOK=<clone>` exits 0 and its output lacks `skipped`.

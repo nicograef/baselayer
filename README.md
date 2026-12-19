@@ -1,6 +1,6 @@
 # Baselayer
 
-A minimal portfolio website in one folder of PHP files. No database, no dependencies, no JavaScript.
+A minimal portfolio website in one folder of PHP files. No database, no dependencies. Baselayer ships no JavaScript.
 
 Baselayer is for sites that change once a month: an image, a title, a short text, a link.
 The owner edits in plain forms under `/admin`. Uploaded images become WebP in up to three sizes.
@@ -65,13 +65,17 @@ A theme folder is code, like `app/`. Only who has FTP access installs one; the s
 
 An own layout keeps `lang`, the viewport, title, description and canonical address, the skip link and `<main id="content">`.
 
+The folder can also hold one script, `script.js`, and WebP images; no other file in it is served.
+The shared layout loads the script; an own layout prints `$app->themeScript()`.
+A theme stylesheet references no theme image; a template prints its address with `$app->asset()`.
+
 ## Security
 
 | Measure | Detail |
 | --- | --- |
 | No third-party code | Nothing is installed, loaded from a CDN or fetched at runtime. |
-| No scripts | The CSP is `default-src 'none'` with own images, styles and fonts only. |
-| Whitelisted files | `.htaccess` serves stylesheets, the shipped fonts and `media/*.webp`. Every other request reaches `index.php`; `app/` and `data/` answer 403. |
+| No scripts | The CSP is `default-src 'none'` with own images, styles and fonts only. A theme folder's `script.js` adds `script-src 'self'` on public pages. |
+| Whitelisted files | `.htaccess` serves stylesheets, the shipped fonts, `media/*.webp`, theme images and the theme script. Every other request reaches `index.php`; `app/` and `data/` answer 403. |
 | Guarded data | Data files in `data/` are `.php` files that exit on their first line, in a folder that denies access. |
 | Re-encoded uploads | An upload is decoded and written as new WebP files. The original and its metadata are dropped. |
 | Password | Argon2id, or bcrypt where PHP lacks it. Five failed logins lock an address for 15 minutes. |
