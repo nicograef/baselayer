@@ -104,7 +104,7 @@ if grep -qi '^set-cookie' "$HEAD"; then fail "the public site sets no cookie"; e
 status "unknown address is a 404" 404 "$(req GET /nope)"
 status "stylesheet is served" 200 "$(req GET /themes/paper.css)"
 
-# ── Nothing but stylesheets and images is served as a file ──
+# ── Code and dot files are not served ──
 for path in /app/bootstrap.php /app/Store.php /app/templates/layout.php /.htaccess /.user.ini; do
   req GET "$path" >/dev/null
   if grep -q 'namespace Baselayer\|RewriteEngine\|upload_max' "$BODY"; then fail "$path is not served"; else ok "$path is not served"; fi
