@@ -48,8 +48,9 @@ An entry with a link and no text has no page; its card opens the link.
 
 ## Themes
 
-A theme is one CSS file in `themes/`. Three ship: `paper` (editorial), `gallery` (image grid) and `mono` (bold cards).
-Every theme styles the same HTML and follows the visitor's light or dark setting.
+A theme is a stylesheet in `themes/`, and optionally a theme folder of the same name with its own templates.
+Three themes ship: `paper` (editorial), `gallery` (image grid) and `mono` (bold cards).
+Each is a stylesheet only, styles the same HTML and follows the visitor's light or dark setting.
 
 The settings can replace a theme's text font and its colours for background, text and accent.
 The fonts are those of the device, or Inter and Source Serif 4, which ship with Baselayer.
@@ -57,6 +58,12 @@ Your own colours are fixed: they look the same on every device and have no dark 
 
 To make your own, copy a theme file under a new name and edit it. It then appears in the settings.
 An update overwrites the shipped themes, so keep changes in your own file.
+
+A theme folder `themes/<name>/` beside `themes/<name>.css` can hold `layout.php`, `home.php`, `item.php` and `404.php`.
+Each replaces the shared template of that name; the admin always uses its own.
+A theme folder is code, like `app/`. Only who has FTP access installs one; the settings only pick among installed themes.
+
+An own layout keeps `lang`, the viewport, title, description and canonical address, the skip link and `<main id="content">`.
 
 ## Security
 

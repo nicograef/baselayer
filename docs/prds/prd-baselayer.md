@@ -1,5 +1,7 @@
 # PRD: Baselayer
 
+Themes and scripts have since changed: see [prd-theme-folder.md](prd-theme-folder.md).
+
 ## Problem Statement
 
 I maintain a few very small portfolio sites for friends and family: a reporter, a hobby painter.

@@ -13,6 +13,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 | `public/app/` | All PHP: `App` (routing, public pages), `Admin`, `Auth`, `Store`, `Images`, `helpers`, `lang`. |
 | `public/app/templates/` | HTML only. Variables arrive through `App::view()` and are declared with `@var`. |
 | `public/themes/*.css` | One file per theme, on the shared HTML of the templates. |
+| `public/themes/<name>/` | A theme folder: a site's own public templates. Installed by FTP, never part of a release. |
 | `public/assets/fonts/` | Inter and Source Serif 4 from Fontsource 5.3.2, latin and latin-ext, each with its OFL licence. |
 | `public/data/`, `public/media/` | Written at runtime, git-ignored, never part of a release. |
 | `tests/unit.php` | Pure functions. |
@@ -33,7 +34,9 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - An upload is never stored as sent. `Images::store()` re-encodes it and chooses the file name.
 - A new file type served directly needs a rule in `.htaccess` and the same rule in `index.php`.
 - A new interface string goes into both languages in `lang.php`; a unit test compares the keys.
-- A theme is CSS only. A layout need that CSS cannot meet changes the shared templates for all themes.
+- A shipped theme is CSS only. A layout need that CSS cannot meet changes the shared templates for all themes.
+- A theme folder may replace `layout`, `home`, `item` and `404`, and no admin template. Its templates follow the rules of shared ones.
+- The theme interface is the template variables and the public methods of `App`. A change to them is named as breaking in the commit.
 - Interface text is German and English. Code, comments and docs are English.
 
 ## Checks

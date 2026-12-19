@@ -21,6 +21,8 @@ APACHE=0
 
 cleanup() {
   [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
+  # The fixture theme of "Theme folder"; under Apache it lies in the served folder, not in $WORK.
+  [[ -z "${DOCROOT:-}" ]] || rm -rf "$DOCROOT/themes/fixture.css" "$DOCROOT/themes/fixture"
   rm -rf "${WORK:?}"
 }
 trap cleanup EXIT
@@ -271,6 +273,53 @@ has "sitemap dates the start page" "$BASE_URL/</loc><lastmod>"
 if grep -Eq '/third-work</loc><lastmod>[0-9]{4}-[0-9]{2}-[0-9]{2}</lastmod>' "$BODY"; then ok "sitemap dates a saved item"; else fail "sitemap dates a saved item"; fi
 req GET /nope >/dev/null
 header "not found is noindex" 'X-Robots-Tag: noindex'
+
+# ── Theme folder ──
+# Under Apache the test runs as root: www-data needs to read the files and enter the folders.
+mkdir -p -m 755 "$DOCROOT/themes/fixture" "$DOCROOT/themes/fixture/admin"
+cat >"$DOCROOT/themes/fixture.css" <<'CSS'
+:root { --bg: #fefefe; }
+CSS
+cat >"$DOCROOT/themes/fixture/home.php" <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace Baselayer;
+
+defined('BASELAYER') || exit;
+
+/** @var App $app */
+?>
+<p id="fixture-home"><?= e($app->data['site']['title']) ?></p>
+PHP
+cat >"$DOCROOT/themes/fixture/admin/dashboard.php" <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace Baselayer;
+
+defined('BASELAYER') || exit;
+?>
+<p>fixture-admin</p>
+PHP
+chmod 644 "$DOCROOT/themes/fixture.css" "$DOCROOT/themes/fixture/home.php" "$DOCROOT/themes/fixture/admin/dashboard.php"
+
+THEME_FORM=(-F "csrf=$TOKEN" -F 'title=Ada' -F 'tagline=Kept line' -F 'intro=Hello.' -F 'lang=en')
+status "fixture theme is picked" 303 "$(req POST /admin/settings "${THEME_FORM[@]}" -F 'theme=fixture')"
+req GET / >/dev/null
+has "theme template replaces the shared one" 'id="fixture-home"'
+lacks "the shared start page is gone" 'class="entries"'
+req GET /third-work >/dev/null
+has "a missing theme template falls back" 'class="item'
+status "theme template is not served as a file" 404 "$(req GET /themes/fixture/home.php)"
+lacks "a theme template prints nothing when requested" 'fixture-home'
+req GET /admin >/dev/null
+lacks "admin templates are never replaced" 'fixture-admin'
+status "theme is reset" 303 "$(req POST /admin/settings "${THEME_FORM[@]}" -F 'theme=gallery')"
+req GET / >/dev/null
+has "the shared templates are back" 'class="entries"'
 
 # ── Logout, throttle ──
 status "logout" 303 "$(req POST /admin/logout -d "csrf=$TOKEN")"

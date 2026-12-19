@@ -157,7 +157,7 @@ final class App
     }
 
     /**
-     * Renders a template from app/templates/ to a string.
+     * Renders a template to a string: the theme folder's own for a public page, else the shared one.
      *
      * @param array<string, mixed> $vars
      */
@@ -166,8 +166,20 @@ final class App
         $app = $this;
         extract($vars, EXTR_SKIP);
         ob_start();
-        require $this->root . '/app/templates/' . $template . '.php';
+        require $this->templateFile($template);
         return (string) ob_get_clean();
+    }
+
+    /** A theme folder may replace the four public templates and no other; the admin always loads the shared ones. */
+    private function templateFile(string $template): string
+    {
+        if (in_array($template, ['layout', 'home', 'item', '404'], true)) {
+            $own = $this->root . '/themes/' . $this->theme() . '/' . $template . '.php';
+            if (is_file($own)) {
+                return $own;
+            }
+        }
+        return $this->root . '/app/templates/' . $template . '.php';
     }
 
     private function headers(): void

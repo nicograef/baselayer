@@ -204,11 +204,11 @@ It lists what an own layout keeps: `lang`, the viewport, title, description and 
 
 ### Acceptance criteria
 
-- [ ] `make lint stan` exits 0.
-- [ ] `VERBOSE=1 bash tests/smoke.sh | grep -cF -e 'PASS: theme template replaces the shared one' -e 'PASS: the shared start page is gone' -e 'PASS: a missing theme template falls back' -e 'PASS: theme template is not served as a file' -e 'PASS: a theme template prints nothing when requested' -e 'PASS: admin templates are never replaced' -e 'PASS: the shared templates are back' -e 'smoke: ok'` prints 8.
-- [ ] `grep -c 'theme folder' AGENTS.md README.md` prints no `:0`, and `grep -c 'skip link' README.md` prints 1.
-- [ ] `grep -c 'prd-theme-folder.md' docs/prds/prd-baselayer.md` prints 1.
-- [ ] `make check-docs HANDBOOK=<clone>` exits 0 and prints nothing.
+- [x] `make lint stan` exits 0.
+- [x] `VERBOSE=1 bash tests/smoke.sh | grep -cF -e 'PASS: theme template replaces the shared one' -e 'PASS: the shared start page is gone' -e 'PASS: a missing theme template falls back' -e 'PASS: theme template is not served as a file' -e 'PASS: a theme template prints nothing when requested' -e 'PASS: admin templates are never replaced' -e 'PASS: the shared templates are back' -e 'smoke: ok'` prints 8.
+- [x] `grep -c 'theme folder' AGENTS.md README.md` prints no `:0`, and `grep -c 'skip link' README.md` prints 1.
+- [x] `grep -c 'prd-theme-folder.md' docs/prds/prd-baselayer.md` prints 1.
+- [x] `make check-docs HANDBOOK=<clone>` exits 0 and prints nothing.
 
 ## Phase 4: Theme script and files
 
