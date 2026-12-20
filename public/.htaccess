@@ -1,4 +1,4 @@
-# Baselayer: only stylesheets, shipped fonts, processed images, theme images and the theme script are served as files.
+# Baselayer: only stylesheets, shipped fonts, processed images, theme images, the admin script and the theme script are served as files.
 # Every other request goes to index.php; app/ and data/ deny access.
 Options -Indexes
 AddDefaultCharset utf-8
@@ -36,6 +36,8 @@ DirectorySlash Off
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^assets/fonts/[\w-]+\.woff2$ - [L]
     RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^assets/admin\.js$ - [L]
+    RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^themes/[\w-]+/(script\.js|[\w-]+\.webp)$ - [L]
 
     # END, not L: the rewritten request must not run through these rules again.
@@ -52,7 +54,7 @@ DirectorySlash Off
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     # Image names are random, stylesheet URLs carry ?v=<mtime> and a font file never changes under its name.
-    # Theme images and the theme script change under their names: their addresses come from asset() only.
+    # Theme images, the admin script and the theme script change under their names: their addresses come from asset() only.
     <FilesMatch "\.(css|js|webp|woff2)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>

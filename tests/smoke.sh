@@ -76,17 +76,39 @@ status() {
 has() { if grep -qF -- "$2" "$BODY"; then ok "$1"; else fail "$1 (body lacks: $2)"; fi; }
 lacks() { if grep -qF -- "$2" "$BODY"; then fail "$1 (body has: $2)"; else ok "$1"; fi; }
 header() { if grep -qiF -- "$2" "$HEAD"; then ok "$1"; else fail "$1 (headers lack: $2)"; fi; }
+# header_is <name> <line> – the whole header line, whatever its case.
+header_is() { if tr -d '\r' <"$HEAD" | grep -qixF -- "$2"; then ok "$1"; else fail "$1 (headers lack the line: $2)"; fi; }
+# clean <page> – an admin page carries no inline style, no event attribute and no script but the admin's one file.
+clean() {
+  if grep -Eq 'style="|<style| on[a-z]+="' "$BODY" || [[ "$(grep -o '<script' "$BODY" | wc -l)" != 1 ]] \
+    || ! grep -qF "<script type=\"module\" src=\"$PREFIX/assets/admin.js?v=" "$BODY"; then
+    fail "$1 has no inline style or script"
+  else
+    ok "$1 has no inline style or script"
+  fi
+}
 csrf() { grep -o 'name="csrf" value="[a-f0-9]*"' "$BODY" | head -1 | cut -d'"' -f4 || true; }
 
 PASSWORD='correct horse battery staple'
 # The whole policy of a site without a theme script.
 CSP="Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+# The whole policy of the admin: its one script, and blob: images for the upload preview.
+ADMIN_CSP="Content-Security-Policy: default-src 'none'; img-src 'self' blob:; style-src 'self'; font-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
 # ── The release ──
-if [[ -z "$(find "$ROOT/public" -name '*.js')$(find "$ROOT/public/themes" -mindepth 1 -type d)" ]]; then
-  ok "the repository ships no script and no theme folder"
+if [[ "$(find "$ROOT/public" -name '*.js')$(find "$ROOT/public/themes" -mindepth 1 -type d)" == "$ROOT/public/assets/admin.js" ]]; then
+  ok "the repository ships the admin script only and no theme folder"
 else
-  fail "the repository ships no script and no theme folder"
+  fail "the repository ships the admin script only and no theme folder"
+fi
+if grep -Eqw "fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|import|innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe|createContextualFragment|DOMParser|srcdoc|location|open|action|formAction|eval|cssText" "$ROOT/public/assets/admin.js" \
+  || grep -Eq "document\.write|new (Function|Image|Audio)|setAttribute\(['\"](style|on|src|href)|(confirm|alert|prompt)\(" "$ROOT/public/assets/admin.js"; then
+  fail "the admin script starts no request and writes no HTML"
+else
+  ok "the admin script starts no request and writes no HTML"
+fi
+if command -v node >/dev/null; then
+  if node --check "$ROOT/public/assets/admin.js" 2>/dev/null; then ok "the admin script parses"; else fail "the admin script parses"; fi
 fi
 # Apache's own mime.types may know .js, so the served type cannot prove this line.
 if grep -qxF 'AddType text/javascript .js' "$ROOT/public/.htaccess"; then
@@ -98,11 +120,19 @@ fi
 # ── Fresh install ──
 status "fresh home answers" 200 "$(req GET /)"
 has "fresh home links to the admin" '/admin'
-header "CSP forbids everything but own images, styles and fonts" "$CSP"
+header_is "CSP forbids everything but own images, styles and fonts" "$CSP"
+lacks "a public page loads no admin script" 'admin.js'
 header "nosniff is set" 'X-Content-Type-Options: nosniff'
 if grep -qi '^set-cookie' "$HEAD"; then fail "the public site sets no cookie"; else ok "the public site sets no cookie"; fi
 status "unknown address is a 404" 404 "$(req GET /nope)"
+header_is "a not-found page never gets the admin policy" "$CSP"
 status "stylesheet is served" 200 "$(req GET /themes/paper.css)"
+status "the admin script is served" 200 "$(req GET /assets/admin.js)"
+header "the admin script is JavaScript" 'javascript'
+if [[ "$APACHE" == 1 ]]; then
+  header "the admin script is text/javascript" 'text/javascript'
+  header "the admin script is cached for good" 'immutable'
+fi
 
 # ── Code and dot files are not served ──
 for path in /app/bootstrap.php /app/Store.php /app/templates/layout.php /.htaccess /.user.ini; do
@@ -114,6 +144,8 @@ done
 status "admin shows the setup form" 200 "$(req GET /admin)"
 has "setup form asks for the code" 'name="code"'
 lacks "signed-out pages show no admin menu" 'admin/logout'
+clean "the signed-out admin"
+header_is "the signed-out admin allows its script and blob: images only" "$ADMIN_CSP"
 header "admin is not cached" 'Cache-Control: no-store'
 TOKEN="$(csrf)"
 status "setup without the code is refused" 422 "$(req POST /admin/setup -d "csrf=$TOKEN" -d 'code=AAAA-AAAA-AAAA' --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
@@ -121,6 +153,7 @@ CODE="$(grep -oE '[A-Z2-9]{4}(-[A-Z2-9]{4}){2}' "$DOCROOT/data/auth.php" || true
 status "setup with a short password is refused" 422 "$(req POST /admin/setup -d "csrf=$TOKEN" -d "code=$CODE" -d 'password=short' -d 'repeat=short')"
 status "setup without a CSRF token is refused" 403 "$(req POST /admin/setup -d "code=$CODE" --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
 status "setup with code and password succeeds" 303 "$(req POST /admin/setup -d "csrf=$TOKEN" -d "code=$CODE" --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
+header_is "setup leads to the start page form" "Location: $PREFIX/admin/start"
 if grep -qF '"setup"' "$DOCROOT/data/auth.php"; then fail "setup code is deleted after use"; else ok "setup code is deleted after use"; fi
 if head -1 "$DOCROOT/data/auth.php" | grep -qF '<?php exit; ?>'; then ok "auth file starts with the exit guard"; else fail "auth file starts with the exit guard"; fi
 if grep -qF "$PASSWORD" "$DOCROOT/data/auth.php"; then fail "password is stored hashed"; else ok "password is stored hashed"; fi
@@ -132,25 +165,39 @@ for path in /data/auth.php /data/site.php /data/; do
   if [[ "$GOT" == 403 || "$GOT" == 404 ]]; then ok "$path is not served"; else fail "$path is not served (status $GOT)"; fi
 done
 
-# ── Settings ──
-status "settings page opens" 200 "$(req GET /admin/settings)"
+# ── Start page and design ──
+status "start page form opens" 200 "$(req GET /admin/start)"
 TOKEN="$(csrf)"
-status "settings save" 303 "$(req POST /admin/settings -d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode $'intro=Hello & welcome.\n\nSecond paragraph.' -d 'theme=gallery' -d 'lang=en')"
-status "unknown theme is ignored" 303 "$(req POST /admin/settings -d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode 'intro=Hello & welcome.' -d 'theme=../../etc/passwd' -d 'lang=en')"
+status "the old settings address is redirected" 303 "$(req GET /admin/settings)"
+header_is "the old settings address leads to the start page form" "Location: $PREFIX/admin/start"
+status "start page saves" 303 "$(req POST /admin/start -d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode $'intro=Hello & welcome.\n\nSecond paragraph.' -d 'lang=en')"
+status "design saves" 303 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=gallery')"
+status "unknown theme is ignored" 303 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=../../etc/passwd')"
 req GET / >/dev/null
 has "title is escaped" 'Ada &lt;Lovelace&gt;'
 has "chosen theme is linked" '/themes/gallery.css'
 has "language applies" '<html lang="en">'
 lacks "no own stylesheet without a font or colours" 'assets/custom.css'
+status "the old settings form answers with a redirect" 303 "$(req POST /admin/settings -d "csrf=$TOKEN" -d 'title=Changed' -d 'theme=mono')"
+req GET / >/dev/null
+lacks "the old settings form changes nothing" 'Changed'
+has "the old settings form leaves the theme" '/themes/gallery.css'
+status "a start page save needs the token" 403 "$(req POST /admin/start -d 'csrf=0000' -d 'title=Forged')"
+status "a design save needs the token" 403 "$(req POST /admin/design -d 'csrf=0000' -d 'theme=mono')"
+req GET / >/dev/null
+lacks "a refused start page save changes nothing" 'Forged'
+has "a refused design save changes nothing" '/themes/gallery.css'
 
 # ── Font and colours ──
-SITE=(-d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode 'intro=Hello & welcome.' -d 'theme=gallery' -d 'lang=en')
-status "a colour that is none drops the palette" 303 "$(req POST /admin/settings "${SITE[@]}" -d 'font=../evil' -d 'colors=1' --data-urlencode 'bg=red;}x' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
+START=(-d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode 'intro=Hello & welcome.' -d 'lang=en')
+DESIGN=(-d "csrf=$TOKEN" -d 'theme=gallery')
+status "a colour that is none drops the palette" 303 "$(req POST /admin/design "${DESIGN[@]}" -d 'font=../evil' -d 'colors=own' --data-urlencode 'bg=red;}x' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
 req GET / >/dev/null
 lacks "an unknown font and a bad colour leave the theme alone" 'assets/custom.css'
-status "font and colours save" 303 "$(req POST /admin/settings "${SITE[@]}" --data-urlencode 'tagline=Reporter & <writer>' --data-urlencode 'footer=© Ada, https://example.org/me' -d 'font=inter' -d 'colors=1' -d 'bg=%23101010' -d 'fg=%23FAFAFA' -d 'accent=%23ff0000')"
+status "tagline and footer save" 303 "$(req POST /admin/start "${START[@]}" --data-urlencode 'tagline=Reporter & <writer>' --data-urlencode 'footer=© Ada, https://example.org/me')"
+status "font and colours save" 303 "$(req POST /admin/design "${DESIGN[@]}" -d 'font=inter' -d 'colors=own' -d 'bg=%23101010' -d 'fg=%23FAFAFA' -d 'accent=%23ff0000')"
 req GET / >/dev/null
-has "tagline is escaped" '<p class="site-tagline">Reporter &amp; &lt;writer&gt;</p>'
+has "a design save keeps the start page" '<p class="site-tagline">Reporter &amp; &lt;writer&gt;</p>'
 has "footer text links its address" '© Ada, <a href="https://example.org/me">example.org/me</a>'
 has "own colours switch the dark variant off" '<html lang="en" class="fixed">'
 has "own stylesheet is linked" '/assets/custom.css?v='
@@ -170,13 +217,21 @@ status "font file is served" 200 "$(req GET /assets/fonts/inter-latin.woff2)"
 header "font file is a font" 'font/woff2'
 GOT="$(req GET /assets/fonts/inter-LICENSE.txt)"
 if [[ "$GOT" == 403 || "$GOT" == 404 ]]; then ok "only .woff2 is served from fonts/"; else fail "only .woff2 is served from fonts/ (status $GOT)"; fi
-status "settings without a tick return to the theme" 303 "$(req POST /admin/settings "${SITE[@]}" --data-urlencode 'tagline=Kept line' -d 'bg=%23101010' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
+req GET /admin/design >/dev/null
+has "the design form shows the own colours" 'value="#101010"'
+has "the design form has own colours chosen" 'value="own" checked'
+status "a start page save leaves the design alone" 303 "$(req POST /admin/start "${START[@]}" --data-urlencode 'tagline=Kept line')"
+req GET / >/dev/null
+has "a start page save keeps the theme" '/themes/gallery.css'
+has "a start page save keeps font and colours" '/assets/custom.css?v='
+status "theme colours return to the theme" 303 "$(req POST /admin/design "${DESIGN[@]}" -d 'colors=theme' -d 'bg=%23101010' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
 req GET / >/dev/null
 lacks "theme colours are back" 'class="fixed"'
 lacks "no own stylesheet is left" 'assets/custom.css'
-req GET /admin/settings >/dev/null
+req GET /admin/design >/dev/null
 has "colour fields start from the theme's background" 'value="#ffffff"'
 has "colour fields start from the theme's text colour" 'value="#111111"'
+has "the design form has theme colours chosen" 'value="theme" checked'
 
 # ── Entry with an image ──
 php -r '
@@ -193,10 +248,18 @@ status "a PHP file named .jpg is refused" 422 "$(req POST /admin/save -F "csrf=$
 status "a javascript: link is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F 'link=javascript:alert(1)')"
 status "entry with image saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work' -F 'summary=A <b>short</b> line.' -F $'text=# Heading\n\nBody with https://example.org/x.' -F 'link=example.org/story' -F 'label=Read <it>' -F 'info=GEO · June <2025>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
 req GET /admin >/dev/null
+has "the new entry is named in the notice" 'now comes first'
+has "the notice links the new entry" "<a href=\"$PREFIX/first-work\">"
 ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
 status "a refused edit answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F 'alt=Typed alt' -F 'label=Typed label')"
 has "a refused edit keeps the typed alt text" 'value="Typed alt"'
 has "a refused edit keeps the typed label" 'value="Typed label"'
+status "a refused edit with the image tick answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F removeImage=1)"
+has "a refused edit keeps the tick that removes the image" 'name="removeImage" value="1" checked'
+status "a refused new entry answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=' -F 'alt=Typed new alt' -F 'slug=typed-slug')"
+has "a refused new entry keeps the typed alt text" 'value="Typed new alt"'
+has "a refused new entry keeps the typed address" 'value="typed-slug"'
+has "a refused new entry shows the typed address" '<details class="panel" open>'
 status "second entry saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work')"
 status "page saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F 'title=Imprint' -F 'slug=impressum' -F 'footer=1' -F 'text=Responsible: Ada' -F 'info=Hidden')"
 req GET / >/dev/null
@@ -233,23 +296,41 @@ status "page opens" 200 "$(req GET /impressum)"
 lacks "a page stores no info line" 'Hidden'
 
 # ── Image on the start page ──
-HOME_FORM=(-F "csrf=$TOKEN" -F 'title=Ada' -F 'tagline=Kept line' -F 'intro=Hello.' -F 'theme=gallery' -F 'lang=en')
-status "start page image saves" 303 "$(req POST /admin/settings "${HOME_FORM[@]}" -F 'alt=Ada at <work>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
+HOME_FORM=(-F "csrf=$TOKEN" -F 'title=Ada' -F 'tagline=Kept line' -F 'intro=Hello.' -F 'lang=en')
+status "start page image saves" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'alt=Ada at <work>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
 req GET / >/dev/null
 has "start page shows its image" '<figure class="intro-image">'
 has "start page image has its alt text" 'alt="Ada at &lt;work&gt;"'
 has "start page title carries the tagline" '<title>Ada – Kept line</title>'
-status "a PHP file as start page image is refused" 303 "$(req POST /admin/settings "${HOME_FORM[@]}" -F "image=@$WORK/shell.jpg;type=image/jpeg")"
-req GET /admin/settings >/dev/null
+has "a start page save keeps the theme beside an image" '/themes/gallery.css'
+# With an entry image, a page and the start page image in place.
+for path in /admin /admin/entries/new /admin/pages/new "/admin/edit/$ID" /admin/start /admin/design /admin/account; do
+  status "$path opens" 200 "$(req GET "$path")"
+  clean "$path"
+  header_is "$path allows the admin script and blob: images only" "$ADMIN_CSP"
+done
+status "a PHP file as start page image is refused" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F "image=@$WORK/shell.jpg;type=image/jpeg")"
+req GET /admin/start >/dev/null
 has "the refusal is reported" 'class="notice error"'
 req GET / >/dev/null
 has "the refused upload keeps the old image" '<figure class="intro-image">'
 BEFORE="$(find "$DOCROOT/media" -name '*.webp' | wc -l | tr -d ' ')"
-status "start page image is removed" 303 "$(req POST /admin/settings "${HOME_FORM[@]}" -F 'removeImage=1')"
+status "start page image is removed" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'removeImage=1')"
 req GET / >/dev/null
 lacks "start page shows no image" 'intro-image'
 AFTER="$(find "$DOCROOT/media" -name '*.webp' | wc -l | tr -d ' ')"
 if [[ "$((BEFORE - AFTER))" == 3 ]]; then ok "its three files are gone"; else fail "its three files are gone ($BEFORE before, $AFTER after)"; fi
+status "a refused first start page image answers" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'alt=Typed start alt' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
+req GET /admin/start >/dev/null
+has "the refused first image keeps its typed alt text" 'value="Typed start alt"'
+req GET /admin/start >/dev/null
+lacks "the typed alt text is shown once" 'Typed start alt'
+status "the language changes" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'lang=de')"
+req GET /admin/start >/dev/null
+has "the notice is in the new language" '<span>Startseite gespeichert.</span>'
+has "its link is in the new language" '>Ansehen</a>'
+status "the language changes back" 303 "$(req POST /admin/start "${HOME_FORM[@]}")"
+req GET /admin/start >/dev/null
 status "sitemap answers" 200 "$(req GET /sitemap.xml)"
 has "sitemap lists the entry" '/first-work</loc>'
 status "index.php opens the home page" 200 "$(req GET /index.php)"
@@ -266,6 +347,8 @@ if [[ "$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3)" == "
 status "wrong CSRF token is refused" 403 "$(req POST /admin/delete -d 'csrf=0000' -d "id=$ID")"
 status "cross-site POST is refused" 403 "$(req POST /admin/delete -H 'Sec-Fetch-Site: cross-site' -d "csrf=$TOKEN" -d "id=$ID")"
 status "delete" 303 "$(req POST /admin/delete -d "csrf=$TOKEN" -d "id=$ID")"
+req GET /admin >/dev/null
+has "the deleted entry is named in the notice" '“First Work” is deleted.'
 if find "$DOCROOT/media" -name '*.webp' | grep -q .; then fail "deleting an entry deletes its images"; else ok "deleting an entry deletes its images"; fi
 status "deleted entry is gone" 404 "$(req GET /first-work)"
 if [[ -s "$DOCROOT/data/site.bak.php" ]]; then ok "previous version is kept"; else fail "previous version is kept"; fi
@@ -275,6 +358,14 @@ if [[ "$MODE" == 600 ]]; then ok "the backup of auth.php is 0600"; else fail "th
 # ── Link-only entry ──
 status "link-only entry saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Linked Story' -F 'summary=Told elsewhere.' -F 'link=example.org/linked')"
 status "entry with a text saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Third Work' -F 'text=Body of the third.')"
+req GET /admin >/dev/null
+if grep -q 'class="chip host">.*example\.org' "$BODY"; then ok "the list shows a link's host"; else fail "the list shows a link's host"; fi
+TEXT="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
+LINKED="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 2p | cut -d/ -f3 || true)"
+req GET "/admin/edit/$LINKED" >/dev/null
+has "the edit form derives the link choice" 'value="link" checked'
+req GET "/admin/edit/$TEXT" >/dev/null
+has "the edit form derives the page choice" 'value="page" checked'
 req GET /admin/entries/new >/dev/null
 has "the form explains a link-only entry" 'has no page; its card opens the link'
 req GET /admin/pages/new >/dev/null
@@ -292,6 +383,57 @@ has "sitemap dates the start page" "$BASE_URL/</loc><lastmod>"
 if grep -Eq '/third-work</loc><lastmod>[0-9]{4}-[0-9]{2}-[0-9]{2}</lastmod>' "$BODY"; then ok "sitemap dates a saved item"; else fail "sitemap dates a saved item"; fi
 req GET /nope >/dev/null
 header "not found is noindex" 'X-Robots-Tag: noindex'
+
+# ── What a click on an entry does ──
+status "a link choice needs a link" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F click=link -F 'title=No link' -F 'text=Typed body')"
+has "a refused link choice stays chosen" 'value="link" checked'
+has "a refused link choice keeps the typed text" 'Typed body'
+status "a link choice saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F click=link -F 'title=Dropped' -F 'text=Secret body' -F 'link=example.org/d')"
+status "a link choice has no page" 301 "$(req GET /dropped)"
+req GET /admin >/dev/null
+has "the notice of a link entry leads to the start page" "<a href=\"$PREFIX/\">"
+req GET "/admin/edit/$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3)" >/dev/null
+lacks "a link choice drops the text" 'Secret body'
+status "a page choice saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F click=page -F 'title=Kept' -F 'text=Shown body' -F 'link=example.org/k')"
+status "a page choice has a page" 200 "$(req GET /kept)"
+has "a page choice keeps the text" 'Shown body'
+status "a page ignores the link choice" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F click=link -F 'title=About' -F 'text=About body')"
+req GET /about >/dev/null
+has "a page keeps its text" 'About body'
+
+# ── Order by drag ──
+first_row() {
+  req GET /admin >/dev/null
+  grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3
+}
+# order <kind> <id…> – posts the ids in the given order and prints the status.
+order() {
+  local kind="$1" id args=()
+  shift
+  for id in "$@"; do args+=(-d "ids[]=$id"); done
+  req POST /admin/order -d "csrf=$TOKEN" -d "kind=$kind" "${args[@]}"
+}
+req GET /admin >/dev/null
+mapfile -t IDS < <(grep -o 'value="[a-f0-9]*" form="order-entries"' "$BODY" | cut -d'"' -f2)
+mapfile -t REVERSED < <(printf '%s\n' "${IDS[@]}" | tac)
+LEAD="${IDS[0]:-}"
+LAST="${REVERSED[0]:-}"
+if [[ "${#IDS[@]}" -ge 3 && "$LEAD" != "$LAST" ]]; then ok "the list names its ids in order"; else fail "the list names its ids in order (found ${#IDS[@]})"; fi
+status "an order without the token is refused" 403 "$(req POST /admin/order -d 'csrf=0000' -d 'kind=entries' -d "ids[]=$LAST")"
+status "a partial order answers" 303 "$(order entries "${REVERSED[@]:0:${#REVERSED[@]}-1}")"
+if [[ "$(first_row)" == "$LEAD" ]]; then ok "a partial order is ignored"; else fail "a partial order is ignored"; fi
+status "an order with a repeated id answers" 303 "$(order entries "${REVERSED[@]:0:${#REVERSED[@]}-1}" "$LAST")"
+if [[ "$(first_row)" == "$LEAD" ]]; then ok "a repeated id is ignored"; else fail "a repeated id is ignored"; fi
+status "an order with an unknown id answers" 303 "$(order entries "${REVERSED[@]}" 0123456789abcdef)"
+if [[ "$(first_row)" == "$LEAD" ]]; then ok "an unknown id is ignored"; else fail "an unknown id is ignored"; fi
+status "an order of the other kind answers" 303 "$(order pages "${REVERSED[@]}")"
+if [[ "$(first_row)" == "$LEAD" ]]; then ok "an id of the other kind is ignored"; else fail "an id of the other kind is ignored"; fi
+lacks "an ignored order is not confirmed" 'Order saved.'
+status "a full order answers" 303 "$(order entries "${REVERSED[@]}")"
+if [[ "$(first_row)" == "$LAST" ]]; then ok "a full order is stored"; else fail "a full order is stored"; fi
+has "a stored order is confirmed" 'Order saved.'
+req GET / >/dev/null
+has "the start page still lists the entries" 'Third Work'
 
 # ── Theme folder ──
 mkdir -p "$DOCROOT/themes/fixture/admin" "$DOCROOT/themes/fixture/sub"
@@ -312,7 +454,7 @@ defined('BASELAYER') || exit;
 <p id="fixture-home"><?= e($app->data['site']['title']) ?></p>
 PHP
 sed 's/fixture-home/fixture-404/' "$DOCROOT/themes/fixture/home.php" >"$DOCROOT/themes/fixture/404.php"
-cat >"$DOCROOT/themes/fixture/admin/dashboard.php" <<'PHP'
+cat >"$DOCROOT/themes/fixture/admin/content.php" <<'PHP'
 <?php
 
 declare(strict_types=1);
@@ -331,8 +473,7 @@ done
 # Under Apache the test runs as root: www-data needs to read the files and enter the folders.
 chmod -R a+rX "${FIXTURE[@]/#/$DOCROOT/}"
 
-# The later theme field replaces the one of HOME_FORM.
-status "fixture theme is picked" 303 "$(req POST /admin/settings "${HOME_FORM[@]}" -F 'theme=fixture')"
+status "fixture theme is picked" 303 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=fixture')"
 req GET / >/dev/null
 has "theme template replaces the shared one" 'id="fixture-home"'
 lacks "the shared start page is gone" 'class="entries"'
@@ -344,7 +485,8 @@ status "theme template is not served as a file" 404 "$(req GET /themes/fixture/h
 lacks "a theme template prints nothing when requested" 'fixture-home'
 req GET /admin >/dev/null
 lacks "admin templates are never replaced" 'fixture-admin'
-header "the admin never allows a script" "font-src 'self'; form-action 'self'"
+header_is "the admin keeps its own policy beside a theme script" "$ADMIN_CSP"
+lacks "the admin loads no theme script" 'themes/fixture/script.js'
 status "theme image is served" 200 "$(req GET /themes/fixture/logo.webp)"
 header "theme image is WebP" 'image/webp'
 status "theme script is served" 200 "$(req GET /themes/fixture/script.js)"
@@ -358,7 +500,7 @@ status "another type in a theme folder is not served" 404 "$(req GET /themes/fix
 status "a theme folder is not announced" 404 "$(req GET /themes/fixture)"
 status "a folder in a theme folder is not announced" 404 "$(req GET /themes/fixture/sub)"
 req GET / >/dev/null
-header "a theme script opens script-src on public pages" "${CSP/font-src \'self\'; /font-src \'self\'; script-src \'self\'; }"
+header_is "a theme script opens script-src on public pages" "${CSP/font-src \'self\'; /font-src \'self\'; script-src \'self\'; }"
 has "the shared layout loads the theme script" "<script defer src=\"$PREFIX/themes/fixture/script.js?v="
 if [[ "$APACHE" == 1 ]]; then
   req GET /themes/fixture/script.js >/dev/null
@@ -384,16 +526,21 @@ chmod a+r "$DOCROOT/themes/fixture/item.php" "$DOCROOT/themes/fixture/layout.php
 req GET /third-work >/dev/null
 has "theme template replaces the entry page" 'id="fixture-item"'
 has "theme template replaces the layout" '<div id="fixture-layout">'
-status "theme is reset" 303 "$(req POST /admin/settings "${HOME_FORM[@]}")"
+status "theme is reset" 303 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=gallery')"
 req GET / >/dev/null
 has "the shared templates are back" 'class="entries"'
-header "a theme without a script keeps the policy" "$CSP"
+header_is "a theme without a script keeps the policy" "$CSP"
+lacks "a public page of a signed-in owner loads no admin script" 'admin.js'
 
 # ── Logout, throttle ──
 status "logout" 303 "$(req POST /admin/logout -d "csrf=$TOKEN")"
 status "admin asks for the password again" 200 "$(req GET /admin/settings)"
 has "login form shows" 'autocomplete="current-password"'
 TOKEN="$(csrf)"
+status "signed out, a POST shows the login form" 200 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=mono')"
+has "signed out, a POST is answered by the login form" 'autocomplete="current-password"'
+req GET / >/dev/null
+has "signed out, a POST changes nothing" '/themes/gallery.css'
 for _ in 1 2 3 4 5; do
   LAST="$(req POST /admin/login -d "csrf=$TOKEN" -d 'password=wrong wrong wrong')"
 done
@@ -414,21 +561,22 @@ wait "${PIDS[@]}"
 status "a parallel burst of guesses locks out too" 429 "$(req POST /admin/login -d "csrf=$TOKEN" --data-urlencode "password=$PASSWORD")"
 rm -f "$DOCROOT/data/throttle.php"
 status "login works once the lock is gone" 303 "$(req POST /admin/login -d "csrf=$TOKEN" --data-urlencode "password=$PASSWORD")"
-status "dashboard opens after login" 200 "$(req GET /admin)"
-has "dashboard lists the remaining entry" 'First Work'
+status "content list opens after login" 200 "$(req GET /admin)"
+has "content list shows the remaining entry" 'First Work'
 
 # ── Password change ──
 cp "$JAR" "$WORK/old-jar"
-req GET /admin/settings >/dev/null
+req GET /admin/account >/dev/null
 TOKEN="$(csrf)"
 NEW='a new and longer passphrase'
 status "password change needs the current password" 422 "$(req POST /admin/password -d "csrf=$TOKEN" -d 'current=wrong wrong wrong' --data-urlencode "password=$NEW" --data-urlencode "repeat=$NEW")"
 status "password change succeeds" 303 "$(req POST /admin/password -d "csrf=$TOKEN" --data-urlencode "current=$PASSWORD" --data-urlencode "password=$NEW" --data-urlencode "repeat=$NEW")"
-status "this browser stays signed in" 200 "$(req GET /admin/settings)"
-has "this browser sees the settings" 'name="current"'
-curl -s -o "$BODY" -b "$WORK/old-jar" "$BASE_URL/admin/settings"
+header_is "a password change leads back to the account page" "Location: $PREFIX/admin/account"
+status "this browser stays signed in" 200 "$(req GET /admin/account)"
+has "this browser sees the account form" 'name="current"'
+curl -s -o "$BODY" -b "$WORK/old-jar" "$BASE_URL/admin/account"
 has "a password change ends other sessions" 'autocomplete="current-password"'
-lacks "the old session sees no settings" 'name="current"'
+lacks "the old session sees no account form" 'name="current"'
 
 # ── HTTPS ──
 req GET / -H 'X-Forwarded-Proto: https' >/dev/null

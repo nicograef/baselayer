@@ -116,16 +116,19 @@ final class App
     }
 
     /**
-     * The theme's own light palette, which the colour fields in the settings start from.
+     * The light palette and text font of a theme's stylesheet: of $theme when it is installed, else of the current one.
+     * The colour fields and the previews of the Design page start from them.
      *
-     * @return array{bg: string, fg: string, accent: string}
+     * @return array{bg: string, fg: string, accent: string, text: string}
      */
-    public function themeColors(): array
+    public function themeColors(string $theme = ''): array
     {
-        $css = (string) @file_get_contents($this->root . '/themes/' . $this->theme() . '.css');
+        $theme = in_array($theme, $this->themes(), true) ? $theme : $this->theme();
+        $css = (string) @file_get_contents($this->root . '/themes/' . $theme . '.css');
         $find = static fn (string $name, string $fallback): string
             => preg_match('/--' . $name . ':\s*(#[0-9a-f]{6})\b/i', $css, $m) === 1 ? strtolower($m[1]) : $fallback;
-        return ['bg' => $find('bg', '#ffffff'), 'fg' => $find('fg', '#111111'), 'accent' => $find('accent', '#111111')];
+        $text = preg_match('/--text:\s*([^;{}]+);/', $css, $m) === 1 ? trim($m[1]) : 'system-ui, sans-serif';
+        return ['bg' => $find('bg', '#ffffff'), 'fg' => $find('fg', '#111111'), 'accent' => $find('accent', '#111111'), 'text' => $text];
     }
 
     /** URL of the site's own font and colours, or '' when it has none; the hash renews the long cache lifetime. */
@@ -190,10 +193,10 @@ final class App
 
     private function headers(bool $admin): void
     {
-        // Baselayer ships no JavaScript, so there is no script-src and none can be injected.
-        // A theme folder may bring one script: its own file is then allowed on public pages, never in the admin.
-        $script = !$admin && $this->themeScript() !== '' ? "script-src 'self'; " : '';
-        header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; " . $script
+        // A script is allowed in the admin, for assets/admin.js, and on public pages of a theme folder with script.js.
+        // blob: images are for the admin's upload preview. No connect-src: a script can start no request.
+        $script = $admin || $this->themeScript() !== '' ? "script-src 'self'; " : '';
+        header("Content-Security-Policy: default-src 'none'; img-src 'self'" . ($admin ? ' blob:' : '') . "; style-src 'self'; font-src 'self'; " . $script
             . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');

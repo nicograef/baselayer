@@ -13,6 +13,16 @@ defined('BASELAYER') || exit;
  */
 final class Admin
 {
+    /** Path data of the 16 by 16 icons; stroke and caps come from the stylesheet. */
+    private const ICONS = [
+        'up' => 'M8 13V3M3.5 7.5 8 3l4.5 4.5',
+        'down' => 'M8 3v10M3.5 8.5 8 13l4.5-4.5',
+        'plus' => 'M8 3v10M3 8h10',
+        'out' => 'M6 3h7v7M13 3 4 12',
+        'back' => 'M13 8H3M7.5 3.5 3 8l4.5 4.5',
+        'check' => 'm3 8.5 3.2 3.2L13 4.8',
+    ];
+
     private bool $signedIn = false;
 
     public function __construct(private readonly App $app)
@@ -47,7 +57,7 @@ final class Admin
         if ($post) {
             // PHP drops the whole body of a request above post_max_size; the token is then missing too.
             if ($_POST === [] && (int) App::server('CONTENT_LENGTH') > 0) {
-                $this->flash('err_image_size', true);
+                $this->flash('err_image_size');
                 $this->redirect();
             }
             if (!$auth->csrfValid($_POST['csrf'] ?? null)) {
@@ -69,19 +79,30 @@ final class Admin
 
         $route = ($post ? 'POST ' : 'GET ') . $path;
         match (true) {
-            $route === 'GET ' => $this->render('dashboard'),
+            $route === 'GET ' => $this->render('content'),
             $route === 'GET entries/new' => $this->form('entries', Store::item([])),
             $route === 'GET pages/new' => $this->form('pages', Store::item([])),
             $post === false && str_starts_with($path, 'edit/') => $this->edit(substr($path, 5)),
             $route === 'POST save' => $this->save(),
             $route === 'POST move' => $this->move(),
+            $route === 'POST order' => $this->order(),
             $route === 'POST delete' => $this->delete(),
-            $route === 'GET settings' => $this->render('settings', ['error' => null]),
-            $route === 'POST settings' => $this->settings(),
+            $route === 'GET start' => $this->startForm(),
+            $route === 'POST start' => $this->start(),
+            $route === 'GET design' => $this->render('design'),
+            $route === 'POST design' => $this->design(),
+            $route === 'GET account' => $this->render('account', ['error' => null]),
+            $route === 'GET settings' => $this->redirect('start'),
             $route === 'POST password' => $this->password(),
             $route === 'POST logout' => $this->logout(),
             default => $this->redirect(),
         };
+    }
+
+    /** @param key-of<self::ICONS> $name */
+    public static function icon(string $name): string
+    {
+        return '<svg class="icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="' . self::ICONS[$name] . '"/></svg>';
     }
 
     /** @param array<string, mixed> $vars */
@@ -99,9 +120,14 @@ final class Admin
         exit;
     }
 
-    private function flash(string $key, bool $error = false): void
+    /**
+     * The %s of an error is the upload limit, of any other message $arg; $link leads to the public page.
+     * The key is stored, not the text: the notice appears in the language of the page that shows it.
+     */
+    private function flash(string $key, string $arg = '', string $link = ''): void
     {
-        $_SESSION['flash'] = ['text' => $this->app->t($key, (string) Images::limitMb()), 'error' => $error];
+        $error = str_starts_with($key, 'err_');
+        $_SESSION['flash'] = ['key' => $key, 'arg' => $error ? (string) Images::limitMb() : $arg, 'link' => $link, 'error' => $error];
     }
 
     private static function post(string $key, int $max, bool $multiline = false): string
@@ -128,7 +154,7 @@ final class Admin
         }
         $this->app->auth->setPassword(self::secret('password'));
         $this->flash('ok_setup');
-        $this->redirect('settings');
+        $this->redirect('start');
     }
 
     private function login(): void
@@ -151,10 +177,14 @@ final class Admin
     /**
      * @param 'entries'|'pages' $kind
      * @param Item $item
+     * @param 'link'|'page'|null $click the submitted choice; without one it follows from the stored text and link
+     * @param string|null $alt the submitted image description; without one the stored
      */
-    private function form(string $kind, array $item, bool $exists = false, ?string $error = null): void
+    private function form(string $kind, array $item, bool $exists = false, ?string $error = null, ?string $click = null, ?string $alt = null): void
     {
-        $this->render('edit', ['kind' => $kind, 'item' => $item, 'exists' => $exists, 'error' => $error]);
+        $click ??= has_page($item, 'entries') ? 'page' : 'link';
+        $alt ??= $item['image']['alt'] ?? '';
+        $this->render('edit', ['kind' => $kind, 'item' => $item, 'exists' => $exists, 'error' => $error, 'click' => $click, 'alt' => $alt, 'remove' => isset($_POST['removeImage'])]);
     }
 
     private function edit(string $id): void
@@ -172,6 +202,7 @@ final class Admin
         $kind = $found[0] ?? (self::post('kind', 10) === 'pages' ? 'pages' : 'entries');
         $old = $found === null ? null : $this->app->data[$kind][$found[1]];
         $link = self::post('link', 2000);
+        $click = $kind === 'entries' && self::post('click', 4) === 'link' ? 'link' : 'page';
         $item = Store::item([
             'id' => $old['id'] ?? '',
             'slug' => self::post('slug', 80),
@@ -184,7 +215,6 @@ final class Admin
             'updated' => time(),
             'footer' => $kind === 'pages' && isset($_POST['footer']),
         ]);
-        // The alt text is set before validation, so a refused form shows what was typed.
         $alt = self::post('alt', 300);
         $item['image'] = $old['image'] ?? null;
         if ($item['image'] !== null) {
@@ -194,6 +224,7 @@ final class Admin
         $error = match (true) {
             $item['title'] === '' => 'err_title',
             $link !== '' && $item['link'] === '' => 'err_link',
+            $click === 'link' && $link === '' => 'err_link_missing',
             default => null,
         };
         $upload = $error === null ? $this->app->images->store($_FILES['image'] ?? null) : null;
@@ -203,8 +234,12 @@ final class Admin
         if ($error !== null) {
             http_response_code(422);
             $item['link'] = $item['link'] !== '' ? $item['link'] : $link;
-            $this->form($kind, $item, $old !== null, $this->app->t($error, (string) Images::limitMb()));
+            $this->form($kind, $item, $old !== null, $this->app->t($error, (string) Images::limitMb()), $click, $alt);
             return;
+        }
+        // An entry that opens a link has no page, so it keeps no text.
+        if ($click === 'link') {
+            $item['text'] = '';
         }
         if (is_array($upload)) {
             $item['image'] = ['alt' => $alt] + $upload;
@@ -212,8 +247,9 @@ final class Admin
             $item['image'] = null;
         }
 
-        $this->app->store->changeSite(static function (array $data) use ($kind, $item): array {
-            $item['slug'] = Store::freeSlug($data, $item['slug'], $item['title'], $item['id']);
+        $slug = '';
+        $this->app->store->changeSite(static function (array $data) use ($kind, $item, &$slug): array {
+            $slug = $item['slug'] = Store::freeSlug($data, $item['slug'], $item['title'], $item['id']);
             foreach ($data[$kind] as $index => $existing) {
                 if ($existing['id'] === $item['id']) {
                     $data[$kind][$index] = $item;
@@ -227,7 +263,8 @@ final class Admin
         if ($old !== null && $old['image'] !== null && $old['image']['id'] !== ($item['image']['id'] ?? '')) {
             $this->app->images->delete($old['image']);
         }
-        $this->flash('ok_saved');
+        $first = $old === null && $kind === 'entries';
+        $this->flash($first ? 'ok_saved_first' : 'ok_saved', $item['title'], has_page($item, $kind) ? $this->app->url($slug) : $this->app->url());
         $this->redirect();
     }
 
@@ -250,6 +287,24 @@ final class Admin
         $this->redirect();
     }
 
+    /** Stores the order a drag left: every id of one kind, once. Anything else changes nothing. */
+    private function order(): void
+    {
+        $kind = self::post('kind', 10) === 'pages' ? 'pages' : 'entries';
+        $ids = is_array($_POST['ids'] ?? null) ? $_POST['ids'] : [];
+        $changed = false;
+        $this->app->store->changeSite(static function (array $data) use ($kind, $ids, &$changed): array {
+            $sorted = Store::reorder($data[$kind], $ids);
+            $changed = $sorted !== $data[$kind];
+            $data[$kind] = $sorted;
+            return $data;
+        });
+        if ($changed) {
+            $this->flash('ok_order', '', $this->app->url());
+        }
+        $this->redirect();
+    }
+
     private function delete(): void
     {
         $found = Store::find($this->app->data, 'id', self::post('id', 16));
@@ -260,37 +315,69 @@ final class Admin
                 return $data;
             });
             $this->app->images->delete($item['image']);
-            $this->flash('ok_deleted');
+            $this->flash('ok_deleted', $item['title']);
         }
         $this->redirect();
     }
 
-    private function settings(): void
+    /**
+     * Writes the given site fields and leaves the others as stored.
+     *
+     * @param array<string, mixed> $fields
+     */
+    private function saveSite(array $fields): void
     {
-        $theme = self::post('theme', 40);
+        $this->app->store->changeSite(static fn (array $data): array => Store::normalize(['site' => $fields + $data['site']] + $data));
+    }
+
+    private function startForm(): void
+    {
+        $alt = $_SESSION['alt'] ?? null;
+        unset($_SESSION['alt']);
+        $this->render('start', ['alt' => is_string($alt) ? $alt : $this->app->data['site']['image']['alt'] ?? '']);
+    }
+
+    private function start(): void
+    {
         $old = $this->app->data['site']['image'];
         $upload = $this->app->images->store($_FILES['image'] ?? null);
         $image = is_array($upload) ? $upload : (isset($_POST['removeImage']) ? null : $old);
         if ($image !== null) {
             $image['alt'] = self::post('alt', 300);
+        } elseif (is_string($upload)) {
+            // No image can hold the description of a refused one; the next form shows it once.
+            $_SESSION['alt'] = self::post('alt', 300);
         }
-        $site = Store::normalize(['site' => [
+        $this->saveSite([
             'title' => self::post('title', 120),
             'tagline' => self::post('tagline', 200),
             'intro' => self::post('intro', 5000, true),
             'image' => $image,
             'footer' => self::post('footer', 300),
             'lang' => self::post('lang', 5),
-            'theme' => in_array($theme, $this->app->themes(), true) ? $theme : $this->app->theme(),
-            'font' => self::post('font', 40),
-        ] + (isset($_POST['colors']) ? ['bg' => self::post('bg', 7), 'fg' => self::post('fg', 7), 'accent' => self::post('accent', 7)] : [])])['site'];
-        $this->app->store->changeSite(static fn (array $data): array => ['site' => $site] + $data);
+        ]);
         if ($old !== null && $old['id'] !== ($image['id'] ?? '')) {
             $this->app->images->delete($old);
         }
-        // A refused image leaves the other settings saved, so nothing typed is lost.
-        is_string($upload) ? $this->flash($upload, true) : $this->flash('ok_saved');
-        $this->redirect('settings');
+        // A refused image leaves the other fields saved, so nothing typed is lost.
+        is_string($upload) ? $this->flash($upload) : $this->flash('ok_start', '', $this->app->url());
+        $this->redirect('start');
+    }
+
+    private function design(): void
+    {
+        $theme = self::post('theme', 40);
+        $own = self::post('colors', 5) === 'own';
+        $fields = ['font' => self::post('font', 40)];
+        foreach (['bg', 'fg', 'accent'] as $name) {
+            $fields[$name] = $own ? self::post($name, 7) : '';
+        }
+        if (in_array($theme, $this->app->themes(), true)) {
+            $fields['theme'] = $theme;
+        }
+        $this->saveSite($fields);
+        $this->flash('ok_design', '', $this->app->url());
+        $this->redirect('design');
     }
 
     private function password(): void
@@ -301,11 +388,11 @@ final class Admin
             : 'err_password_current';
         if ($error !== null) {
             http_response_code(422);
-            $this->render('settings', ['error' => $this->app->t($error, (string) Auth::MIN_LENGTH)]);
+            $this->render('account', ['error' => $this->app->t($error, (string) Auth::MIN_LENGTH)]);
             return;
         }
         $auth->setPassword(self::secret('password'));
         $this->flash('ok_password');
-        $this->redirect('settings');
+        $this->redirect('account');
     }
 }

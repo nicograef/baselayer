@@ -114,16 +114,32 @@ $same(
 );
 $same('custom_css tells the browser a dark palette is dark', str_contains(custom_css(['bg' => '#14181c', 'fg' => '#e8e6e1', 'accent' => '#e0a458'] + $none), 'color-scheme: dark;'), true);
 $same('custom_css ignores a value that is no colour', custom_css(['bg' => 'red', 'fg' => '#000000', 'accent' => '#ff0000'] + $none), '');
+$adminCss = (string) file_get_contents(__DIR__ . '/../public/assets/admin.css');
 foreach (FONTS as $font) {
     foreach ($font['file'] !== '' ? array_keys(FONT_SUBSETS) : [] as $subset) {
         $same('font file ' . $font['file'] . '-' . $subset . ' ships', is_file(__DIR__ . '/../public/assets/fonts/' . $font['file'] . '-' . $subset . '.woff2'), true);
+        $same('admin.css loads ' . $font['file'] . '-' . $subset, str_contains($adminCss, 'fonts/' . $font['file'] . '-' . $subset . '.woff2'), true);
     }
+}
+foreach (FONT_SUBSETS as $subset => $range) {
+    $same('admin.css has the range of ' . $subset, str_contains($adminCss, 'unicode-range: ' . $range . ';'), true);
 }
 
 $taken = Store::normalize(['entries' => [['id' => str_repeat('a', 16), 'slug' => 'hello', 'title' => 'x']]]);
 $same('freeSlug numbers a taken slug', Store::freeSlug($taken, '', 'Hello', str_repeat('b', 16)), 'hello-2');
 $same('freeSlug keeps an item its own slug', Store::freeSlug($taken, 'hello', 'x', str_repeat('a', 16)), 'hello');
 $same('freeSlug avoids reserved words', Store::freeSlug($taken, 'admin', 'x', ''), 'admin-2');
+
+$ids = [str_repeat('a', 16), str_repeat('b', 16), str_repeat('c', 16)];
+$list = Store::normalize(['entries' => array_map(static fn (string $id): array => ['id' => $id, 'title' => $id], $ids)])['entries'];
+$order = static fn (array $wanted): array => array_column(Store::reorder($list, $wanted), 'id');
+$same('reorder follows the full set of ids', $order([$ids[2], $ids[0], $ids[1]]), [$ids[2], $ids[0], $ids[1]]);
+$same('reorder ignores a missing id', $order([$ids[2], $ids[0]]), $ids);
+$same('reorder ignores an unknown id', $order([$ids[2], $ids[0], str_repeat('d', 16)]), $ids);
+$same('reorder ignores a duplicate', $order([$ids[2], $ids[0], $ids[0]]), $ids);
+$same('reorder ignores an id beside the full set', $order([$ids[2], $ids[0], $ids[1], $ids[1]]), $ids);
+$same('reorder ignores a non-string', $order([$ids[2], $ids[0], [$ids[1]]]), $ids);
+$same('reorder of an empty list stays empty', Store::reorder([], []), []);
 
 $exif = static fn (string $order, string $entry): string => "\xFF\xD8\xFF\xE1\x00\x22Exif\0\0" . $order . $entry;
 $same('orientation reads little-endian EXIF', Images::orientation($exif("II*\0\x08\0\0\0", "\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0")), 6);

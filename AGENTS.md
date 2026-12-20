@@ -14,6 +14,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 | `public/app/templates/` | HTML only. Variables arrive through `App::view()` and are declared with `@var`. |
 | `public/themes/*.css` | One file per theme, on the shared HTML of the templates. |
 | `public/themes/<name>/` | A theme folder: a site's own public templates, one script and WebP images. Installed by FTP, never part of a release. |
+| `public/assets/admin.css`, `admin.js` | The admin's one stylesheet and one script. |
 | `public/assets/fonts/` | Inter and Source Serif 4 from Fontsource 5.3.2, latin and latin-ext, each with its OFL licence. |
 | `public/data/`, `public/media/` | Written at runtime, git-ignored, never part of a release. |
 | `tests/unit.php` | Pure functions. |
@@ -22,8 +23,12 @@ Fewer features is the product: a change that adds an option needs a reason a por
 ## Rules
 
 - No dependency: no Composer, no npm, no CDN, no vendored code. The two fonts in `assets/fonts/` are the only vendored files.
-- Baselayer ships no JavaScript. A theme folder may bring one script, `script.js`.
-- The CSP names `script-src 'self'` only on public pages of a theme with that file, never in the admin.
+- Baselayer ships one script, `assets/admin.js`, for the admin only. A theme folder may bring one script, `script.js`.
+- Every admin task works without the script; the script only improves a form that already works.
+- `admin.js` starts no request, builds no HTML from text and sets no `style` attribute: text through `textContent`, styles through `element.style` and classes.
+- An admin template has no `style` attribute and no inline script.
+- The CSP names `script-src 'self'` in the admin, and on public pages only for a theme with `script.js`.
+- The CSP allows `blob:` images in the admin only, for the upload preview.
 - A site's own font and colours reach the page through `custom_css()` only: a key of `FONTS` and values that passed `hex_color()`.
 - A theme names its text font `--text` and wraps its dark palette in `:root:not(.fixed)`; an own palette replaces `--bg`, `--fg`, `--accent`, `--muted`, `--line` and `--card`.
 - PHP 8.3 is the minimum. Use no language feature newer than 8.3; CI runs 8.3 to 8.6.

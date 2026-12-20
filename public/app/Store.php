@@ -229,6 +229,27 @@ final class Store
     }
 
     /**
+     * The items in the order of $ids, or unchanged unless $ids names every item's id exactly once and nothing else.
+     *
+     * @param list<Item> $items
+     * @param array<mixed> $ids
+     * @return list<Item>
+     */
+    public static function reorder(array $items, array $ids): array
+    {
+        $byId = array_column($items, null, 'id');
+        $sorted = [];
+        foreach ($ids as $id) {
+            if (!is_string($id) || !isset($byId[$id])) {
+                return $items;
+            }
+            $sorted[] = $byId[$id];
+            unset($byId[$id]);
+        }
+        return $byId === [] ? $sorted : $items;
+    }
+
+    /**
      * Kind and index of the first entry or page whose $field equals $value.
      *
      * @param Data $data

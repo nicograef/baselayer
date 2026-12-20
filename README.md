@@ -1,6 +1,7 @@
 # Baselayer
 
-A minimal portfolio website in one folder of PHP files. No database, no dependencies. Baselayer ships no JavaScript.
+A minimal portfolio website in one folder of PHP files. No database, no dependencies. Baselayer puts no JavaScript on public pages.
+The admin loads one small script and works without it.
 
 Baselayer is for sites that change once a month: an image, a title, a short text, a link.
 The owner edits in plain forms under `/admin`. Uploaded images become WebP in up to three sizes.
@@ -26,17 +27,17 @@ Dot files such as `.htaccess` must be uploaded too; some FTP programs hide them.
 
 | Task | Where |
 | --- | --- |
-| Add, edit, reorder or delete entries | `/admin` |
-| Add pages such as About, Contact, Imprint | `/admin`, "New page" |
-| Site name, tagline, intro, start page image, footer text, language | `/admin/settings` |
-| Design, font and colours | `/admin/settings` |
-| Change the password | `/admin/settings` |
+| Add, edit, reorder or delete entries and pages | `/admin` |
+| Site name, tagline, intro, start page image, footer text, language | `/admin/start` |
+| Theme, font and colours | `/admin/design` |
+| Change the password, sign out | `/admin/account` |
 
 The text of an entry or page and the intro take plain text. A blank line starts a paragraph and `# ` at the start of a line a heading.
 `[label](https://example.org)` makes a link. Addresses starting with `https://` and mail addresses become links by themselves.
 The footer text takes the links only.
 
-An entry with a link and no text has no page; its card opens the link.
+The entry form asks what a click on the entry does. It opens a link, or the entry's own page.
+An entry that opens a link has no page.
 
 ## Maintain
 
@@ -54,16 +55,16 @@ A theme is a stylesheet in `themes/`, and optionally a theme folder of the same 
 Three themes ship: `paper` (editorial), `gallery` (image grid) and `mono` (bold cards).
 Each is a stylesheet only, styles the same HTML and follows the visitor's light or dark setting.
 
-The settings can replace a theme's text font and its colours for background, text and accent.
+The Design page can replace a theme's text font and its colours for background, text and accent.
 The fonts are those of the device, or Inter and Source Serif 4, which ship with Baselayer.
 Your own colours are fixed: they look the same on every device and have no dark variant.
 
-To make your own, copy a theme file under a new name and edit it. It then appears in the settings.
+To make your own, copy a theme file under a new name and edit it. It then appears on the Design page.
 An update overwrites the shipped themes, so keep changes in your own file.
 
 A theme folder `themes/<name>/` beside `themes/<name>.css` can hold `layout.php`, `home.php`, `item.php` and `404.php`.
 Each replaces the shared template of that name; the admin always uses its own.
-A theme folder is code, like `app/`. Only who has FTP access installs one; the settings only pick among installed themes.
+A theme folder is code, like `app/`. Only who has FTP access installs one; the Design page only picks among installed themes.
 
 An own layout keeps `lang`, the viewport, title, description and canonical address, the skip link and `<main id="content">`.
 
@@ -76,8 +77,8 @@ A theme stylesheet references no theme image; a template prints its address with
 | Measure | Detail |
 | --- | --- |
 | No third-party code | Nothing is installed, loaded from a CDN or fetched at runtime. |
-| No scripts | The CSP is `default-src 'none'` with own images, styles and fonts only. A theme folder's `script.js` adds `script-src 'self'` on public pages. |
-| Whitelisted files | `.htaccess` serves stylesheets, the shipped fonts, `media/*.webp`, theme images and the theme script. Every other request reaches `index.php`; `app/` and `data/` answer 403. |
+| Scripts | The CSP is `default-src 'none'` with own images, styles and fonts only. Public pages allow no script; a theme folder's `script.js` adds `script-src 'self'` there. The admin allows its one script, `assets/admin.js`, and `blob:` images for the upload preview. That script sends no request. |
+| Whitelisted files | `.htaccess` serves stylesheets, the shipped fonts, `media/*.webp`, theme images, the admin script and the theme script. Every other request reaches `index.php`; `app/` and `data/` answer 403. |
 | Guarded data | Data files in `data/` are `.php` files that exit on their first line, in a folder that denies access. |
 | Re-encoded uploads | An upload is decoded and written as new WebP files. The original and its metadata are dropped. |
 | Password | Argon2id, or bcrypt where PHP lacks it. Five failed logins lock an address for 15 minutes. |
