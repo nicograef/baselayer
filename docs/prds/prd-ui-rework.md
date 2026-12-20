@@ -12,8 +12,8 @@ Visitors get three themes that differ in colour more than in layout and look gen
 An image without a description takes the title as its text. A site has no icon in the browser tab.
 A photographer has a right to be named, and the owner has no place to type the name.
 
-The first real site needed a full custom theme folder. Part of that need is general:
-a start page statement, lists in text, a longer footer, and a head that own layouts share.
+The first real site needed a full custom theme folder. Part of that need is general.
+It covers a start page statement, lists in text, a longer footer, and a head that own layouts share.
 
 ## Solution
 
@@ -26,14 +26,14 @@ A site gets an icon without doing anything, or uploads its own.
 
 ## User Stories
 
-- As an owner, I want a phone photo to upload on any host, so that I never lose a typed entry.
+- As an owner, I want a phone photo to upload on any host, so I never lose a typed entry.
 - As an owner, I want an error to point at its field, so that I fix it without searching.
 - As an owner, I want to land on the row I moved, so that I can move it again.
-- As an owner, I want the label of a link to show on the card, so that the field means something.
-- As an owner, I want lists, a sub-heading and a footer of several lines, so that imprint and CV need no custom layout.
+- As an owner, I want a link's label to show on the card, so that the field means something.
+- As an owner, I want lists, a sub-heading and a footer of several lines. Imprint and CV then need no custom layout.
 - As an owner, I want to name the photographer of an image, so that the credit shows on it.
 - As an owner, I want my own icon in the browser tab, and a sensible one before I upload any.
-- As a visitor, I want a page that reads well on a phone, loads one font at most and runs no script.
+- As a visitor, I want a page that reads well on a phone. It loads one font at most and runs no script.
 - As a visitor using a screen reader, I want a card named by its title and images described or silent.
 - As a theme author, I want the shared head and a three-colour palette.
 
@@ -58,12 +58,12 @@ Admin
 
 Shared templates
 
-- A shared head template, not replaceable by a theme folder, prints metadata, icon, font preload, theme stylesheet and theme script.
-- It prints `base.css`, the colour-scheme meta and the custom stylesheet only for the shared layout. An own layout opts out.
+- A shared head template, not replaceable by a theme folder, prints metadata, icon, theme stylesheet and theme script.
+- It prints `base.css`, the colour-scheme meta, the custom stylesheet and the font preload only for the shared layout. An own layout opts out.
 - The entry card links through its title, stretched over the card. A link-only card prints its label, else its host.
 - `App::img(image, sizes, lead = false)` returns the image element. The alternative text is the description or empty.
 - `App::figure(image, class, sizes, lead = false)` returns the figure with image and credit. Shared templates use it only.
-- One lead image per page gets high fetch priority; every other image loads lazily. The `sizes` values stay as today.
+- One lead image per page gets high fetch priority; every other image loads lazily. The start and item `sizes` values stay. The entry hint grows to 40rem, the width of the feed.
 - Text format: a block whose every line starts with `- ` is a list; a mixed block stays a paragraph.
 - `# ` stays a second-level heading; `## ` and deeper become third-level. Shipped themes style both and lists.
 - The footer takes 600 characters and several lines, rendered like text. A stored one-line footer reads as today.
@@ -74,7 +74,7 @@ Photo credit
 - The field holds the whole line as shown, such as "Foto: A / Agentur B". No theme adds a prefix; label and help say so.
 - The admin shows it in the image panel under the description. It follows the description on a refused form, an upload and a kept image.
 - The figure prints it as a caption, and nothing when empty. Inside a card it is plain text, no second link.
-- A theme draws it as one small line over a corner of the image, on a fixed dark scrim, cut with an ellipsis.
+- A theme draws it as one small line over a corner of the image. The line sits on a fixed dark scrim and is cut with an ellipsis.
 - Where the image is a thumbnail, as in `mono` rows, it prints as a muted line under the summary.
 - Data without the field reads as empty.
 
@@ -82,7 +82,7 @@ Icon
 
 - `site.icon` is an image id or empty. An upload is cropped to a centred square, keeps transparency and is stored as PNG in 32 and 180 px.
 - The head links the 32 px file as icon and the 180 px file as touch icon. The admin layout links the same icon.
-- Without an upload the head links a generated SVG: the first grapheme of the site title, else "P", in the site colours.
+- Without an upload the head links a generated SVG. It shows the first grapheme of the site title, else "P", in the site colours.
 - The design form takes the upload and a remove tick. Replace or remove deletes the old files.
 - A refused icon saves the other fields and reports the error.
 - PNG in `media/` joins the file whitelist and the cache rule.
@@ -94,7 +94,7 @@ Themes
 - `paper` is a feed in Source Serif 4. `gallery` is an image grid in reading order in the device font. `mono` is an index of titles in Inter.
 - Names stay; looks change at the update. Every shipped theme shows every field.
 - Text on background reaches 7:1; muted text and accent reach 4.5:1. Each palette line carries its ratios as a comment.
-- The head preloads the latin file of the font in effect: the chosen one, else the theme's shipped one, else none.
+- The head preloads the latin file of the font in effect. That is the chosen one, else the theme's shipped one, else none.
 - Public page changes cross-fade where the browser supports it and motion is allowed. No other motion.
 - Budget: `base.css` plus the largest theme at most 9,000 bytes, held by the smoke test. No public script.
 
@@ -104,7 +104,7 @@ The pilot's stylesheet uses none of `.fixed`, `--muted`, `--line` and `--card`.
 Release
 
 1. Baselayer: every plan phase green, landed on `main` and pushed.
-2. Pilot branch: the pin moves to that commit; its gate passes; screenshots of the seeded build at 375 and 1440 px.
+2. Pilot branch: the pin moves to that commit and its gate passes. Screenshots show the seeded build at 375 and 1440 px.
 3. The owner approves the screenshots.
 4. The pilot branch lands on its `main`; the workflow deploys.
 5. Check live: start page, imprint, one old address (301), one spam address (410), the admin.
@@ -115,10 +115,10 @@ Release
 
 - Smoke: error markup on a refused form, the move target, the default click choice, no counter element.
 - Smoke: card and image markup, one lead image per page, the link line, the head of an own layout.
-- Smoke: a saved credit shows escaped on the start page and the entry page; an image without one prints no caption.
+- Smoke: a saved credit shows escaped on the start page and the entry page. An image without one prints no caption.
 - Smoke: both icon forms, the PNG whitelist with its refused neighbours, the public byte budget.
 - Unit: text format cases, the credit's length, default and normalisation, language keys in both languages.
-- By hand in a browser: script on and off, phone and desktop, light and dark, a 12 MB JPEG, each theme with and without images.
+- By hand in a browser: script on and off, phone and desktop, light and dark. Also a 12 MB JPEG, and each theme with and without images.
 - Prior art: `tests/smoke.sh` and `tests/unit.php`. No new test level.
 
 ## Out of Scope
