@@ -22,7 +22,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 
 ## Rules
 
-- No dependency: no Composer, no npm, no CDN, no vendored code. The two fonts in `assets/fonts/` are the only vendored files.
+- No dependency: no Composer, no npm, no CDN, no vendored code. The two fonts in `assets/fonts/` are the only vendored files. `base.css` holds their font faces for public pages.
 - Baselayer ships one script, `assets/admin.js`, for the admin only. A theme folder may bring one script, `script.js`.
 - Every admin task works without the script; the script only improves a form that already works.
 - `admin.js` starts no request, builds no HTML from text and sets no `style` attribute: text through `textContent`, styles through `element.style` and classes. It stores nothing and warns of nothing.
@@ -30,7 +30,11 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - The CSP names `script-src 'self'` in the admin, and on public pages only for a theme with `script.js`.
 - The CSP allows `blob:` images in the admin only, for the upload preview.
 - A site's own font and colours reach the page through `custom_css()` only: a key of `FONTS` and values that passed `hex_color()`.
-- A theme names its text font `--text` and wraps its dark palette in `:root:not(.fixed)`; an own palette replaces `--bg`, `--fg`, `--accent`, `--muted`, `--line` and `--card`.
+- A theme declares `--bg`, `--fg` and `--accent` in `:root` and again in `@media (prefers-color-scheme: dark) { :root { … } }`, plus `--text` and `--page`.
+- `base.css` derives `--muted`, `--line` and `--card` from them by `color-mix()`. An own palette replaces the three colours and fixes the scheme.
+- Text on the background reaches 7:1, muted text and accent 4.5:1. Each palette line of a shipped theme carries its ratios as a comment.
+- Public styles hold no motion but the page cross-fade.
+- `base.css` plus the largest theme stay within 9,000 bytes; the smoke test holds both.
 - PHP 8.3 is the minimum. Use no language feature newer than 8.3; CI runs 8.3 to 8.6.
 - Every PHP file under `public/app/` starts with `defined('BASELAYER') || exit;`.
 - All output goes through `e()`. Text, intro and footer are rendered by `render_text()` only.

@@ -64,6 +64,12 @@ The fonts are those of the device, or Inter and Source Serif 4, which ship with 
 Your own colours are fixed: they look the same on every device and have no dark variant.
 
 To make your own, copy a theme file under a new name and edit it. It then appears on the Design page.
+A theme declares three colours, `--bg`, `--fg` and `--accent`, in `:root` and again for dark in the media query.
+It also names its text font `--text` and its page width `--page`.
+
+`assets/base.css` derives the quiet tones `--muted`, `--line` and `--card` from the three colours.
+It also holds the page skeleton and the font faces of the two shipped fonts.
+
 An update overwrites the shipped themes, so keep changes in your own file.
 
 A theme folder `themes/<name>/` beside `themes/<name>.css` can hold `layout.php`, `home.php`, `item.php` and `404.php`.

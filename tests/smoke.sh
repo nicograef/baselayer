@@ -123,6 +123,26 @@ if grep -qE "'submit'|\.disabled" "$ROOT/public/assets/admin.js"; then
 else
   ok "the admin script never blocks a save"
 fi
+largest=0
+for file in "$ROOT"/public/themes/*.css; do
+  size="$(wc -c <"$file")"
+  if ((size > largest)); then largest="$size"; fi
+done
+if (($(wc -c <"$ROOT/public/assets/base.css") + largest <= 9000)); then
+  ok "public styles stay within 9,000 bytes"
+else
+  fail "public styles stay within 9,000 bytes"
+fi
+if grep -qE 'transition:|animation|scroll-behavior' "$ROOT/public/assets/base.css" "$ROOT"/public/themes/*.css; then
+  fail "public styles hold no motion but the page fade"
+else
+  ok "public styles hold no motion but the page fade"
+fi
+if grep -qF '@view-transition { navigation: auto; }' "$ROOT/public/assets/base.css"; then
+  ok "base.css fades from page to page"
+else
+  fail "base.css fades from page to page"
+fi
 if [[ "$(grep -c 'customElements.define' "$ROOT/public/assets/admin.js")" == 4 ]]; then
   ok "the admin script defines four elements"
 else
@@ -238,14 +258,16 @@ status "font and colours save" 303 "$(req POST /admin/design "${DESIGN[@]}" -d '
 req GET / >/dev/null
 has "a design save keeps the start page" '<p class="site-tagline">Reporter &amp; &lt;writer&gt;</p>'
 has "footer text links its address" '© Ada, <a href="https://example.org/me">example.org/me</a>'
-has "own colours switch the dark variant off" '<html lang="en" class="fixed">'
+lacks "own colours switch the dark variant off" 'name="color-scheme"'
+lacks "own colours switch the dark variant off" 'class="fixed"'
 has "own stylesheet is linked" '/assets/custom.css?v='
 count "a chosen shipped font is preloaded" 'rel="preload"' 1
 has "a chosen shipped font is preloaded" "<link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin href=\"$PREFIX/assets/fonts/inter-latin.woff2\">"
 CUSTOM="$(grep -o '/assets/custom\.css?v=[a-f0-9]*' "$BODY" | head -1 || true)"
 status "own stylesheet is served" 200 "$(req GET "$CUSTOM")"
 header "the linked version is kept for long" 'Cache-Control: public, max-age=31536000, immutable'
-has "own stylesheet tells the browser the palette is dark" 'color-scheme: dark;'
+has "own colours switch the dark variant off" 'color-scheme: dark;'
+lacks "own colours switch the dark variant off" '--muted'
 status "another version of the own stylesheet answers" 200 "$(req GET '/assets/custom.css?v=00000000')"
 header "another version is not kept" 'Cache-Control: no-cache'
 if grep -qiF 'immutable' "$HEAD"; then fail "another version is never immutable"; else ok "another version is never immutable"; fi
@@ -253,7 +275,10 @@ status "own stylesheet without a version answers" 200 "$(req GET /assets/custom.
 header "no version is not kept" 'Cache-Control: no-cache'
 header "own stylesheet is CSS" 'text/css'
 has "own stylesheet sets the colours" '--bg: #101010; --fg: #fafafa; --accent: #ff0000;'
-has "own stylesheet loads the shipped font" 'url("fonts/inter-latin.woff2")'
+has "own stylesheet names the shipped font" '--text: Inter, system-ui, sans-serif;'
+lacks "own stylesheet loads no font file" '@font-face'
+status "base.css is served" 200 "$(req GET /assets/base.css)"
+has "base.css loads the shipped font" 'url("fonts/inter-latin.woff2")'
 status "font file is served" 200 "$(req GET /assets/fonts/inter-latin.woff2)"
 header "font file is a font" 'font/woff2'
 GOT="$(req GET /assets/fonts/inter-LICENSE.txt)"
@@ -271,7 +296,7 @@ has "a device font is linked" '/assets/custom.css?v='
 lacks "a device font is not preloaded" 'rel="preload"'
 status "theme colours return to the theme" 303 "$(req POST /admin/design "${DESIGN[@]}" -d 'colors=theme' -d 'bg=%23101010' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
 req GET / >/dev/null
-lacks "theme colours are back" 'class="fixed"'
+has "theme colours are back" '<meta name="color-scheme" content="light dark">'
 lacks "no own stylesheet is left" 'assets/custom.css'
 req GET /admin/design >/dev/null
 has "colour fields start from the theme's background" 'value="#ffffff"'

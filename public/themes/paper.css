@@ -1,24 +1,25 @@
 /* Paper: editorial. Serif type, one calm column, entries as a list of stories. */
 :root {
-  --bg: #faf8f4; --fg: #1d1b18; --muted: #6b655c; --line: #e2ddd3; --accent: #9a3412;
+  --bg: #fbfaf7; --fg: #1c1b19; --accent: #1c1b19; /* text 16.49:1, muted 6.70:1, accent 16.49:1 */
+  --page: 46rem;
   --text: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not(.fixed) { --bg: #171512; --fg: #ece7de; --muted: #a39c90; --line: #322e28; --accent: #fb923c; }
+  :root { --bg: #161513; --fg: #e9e5dd; --accent: #e9e5dd; } /* text 14.53:1, muted 7.96:1, accent 14.53:1 */
 }
-body { background: var(--bg); color: var(--fg); font: 1.125rem/1.65 var(--text); }
-.site-header, main, .site-footer { width: min(100% - 2.5rem, 46rem); margin-inline: auto; }
+body { font: 1.125rem/1.65 var(--text); }
 
-.site-header { padding: 3rem 0 2rem; display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.site-header { padding: 3rem 0 2rem; border-bottom: 1px solid var(--line); }
 .site-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; text-decoration: none; }
 .site-tagline { color: var(--muted); font: .95rem/1.4 var(--sans); }
-.site-nav, .site-footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font: .9rem/1.4 var(--sans); }
-.site-nav a, .site-footer a { text-decoration: none; color: var(--muted); }
+.site-nav, .site-footer nav { font: .9rem/1.4 var(--sans); }
+.site-nav a, .site-footer a { color: var(--muted); }
 .site-nav a:hover, .site-nav a[aria-current], .site-footer a:hover { color: var(--fg); }
 
 .intro { padding: 3rem 0 1rem; font-size: 1.3rem; line-height: 1.5; }
 .intro p + p { margin-top: 1em; }
+.intro:has(.intro-image) { display: block; }
 .intro-image { margin-bottom: 2rem; }
 .intro-image img { border-radius: 2px; }
 .intro a, .item-text a { color: var(--accent); text-underline-offset: .15em; }
@@ -54,4 +55,4 @@ body { background: var(--bg); color: var(--fg); font: 1.125rem/1.65 var(--text);
 .pager a:hover { color: var(--accent); }
 .pager span { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
 
-.site-footer { padding: 2rem 0 3rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .5rem 2rem; justify-content: space-between; color: var(--muted); font: .9rem/1.4 var(--sans); }
+.site-footer { padding: 2rem 0 3rem; border-top: 1px solid var(--line); color: var(--muted); font: .9rem/1.4 var(--sans); }

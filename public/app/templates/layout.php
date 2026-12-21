@@ -22,7 +22,7 @@ $footerPages = array_filter($app->data['pages'], static fn (array $p): bool => $
 $home = $slug === '';
 ?>
 <!doctype html>
-<html lang="<?= e($site['lang']) ?>"<?= $site['bg'] !== '' ? ' class="fixed"' : '' ?>>
+<html lang="<?= e($site['lang']) ?>">
 <head>
 <?= $app->view('head', ['title' => $title, 'description' => $description, 'canonical' => $canonical, 'image' => $image, 'base' => true]) ?>
 </head>

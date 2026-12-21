@@ -1,7 +1,12 @@
-/* Shared by every theme: reset and the few rules no theme should have to repeat. */
+/* Shared by every theme: reset, shipped fonts, the tones of the three colours and the page skeleton. */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap; src: url("fonts/inter-latin.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap; src: url("fonts/inter-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Source Serif 4"; font-weight: 200 900; font-display: swap; src: url("fonts/source-serif-4-latin.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Source Serif 4"; font-weight: 200 900; font-display: swap; src: url("fonts/source-serif-4-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+:root { --muted: color-mix(in srgb, var(--fg) 72%, var(--bg)); --line: color-mix(in srgb, var(--fg) 15%, var(--bg)); --card: color-mix(in srgb, var(--fg) 4%, var(--bg)); }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-wrap: break-word; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--text); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-wrap: break-word; }
 main { flex: 1; }
 img { display: block; max-width: 100%; height: auto; }
 h1, h2, h3, p, ul, figure { margin: 0; }
@@ -22,9 +27,23 @@ a { color: inherit; }
 .pager a { text-decoration: none; max-width: 45%; }
 .pager span { display: block; }
 .pager [rel=next] { margin-left: auto; text-align: right; }
-.site-brand, .site-footer-text { min-width: 0; }
+.site-footer-text { min-width: 0; }
 .site-footer :is(p, li) a { text-decoration: underline; }
 .skip { position: absolute; left: -999rem; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 1; padding: .5rem 1rem; background: Canvas; color: CanvasText; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+.site-header, main, .site-footer { width: min(100% - 2.5rem, var(--page, 40rem)); margin-inline: auto; }
+.site-header, .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; }
+.site-header { align-items: baseline; }
+.site-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; min-width: 0; }
+.site-nav, .site-footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.site-nav a, .site-footer nav a { padding-block: .5rem; text-decoration: none; }
+.item-text, .intro-text { max-width: 34rem; }
+.item-text, .intro-text, .entry-summary { hyphens: auto; }
+h1, h2, .intro-text > p:first-child { text-wrap: balance; }
+.item-text p { text-wrap: pretty; }
+@media (min-width: 60em) {
+  .intro:has(.intro-image) { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: end; }
+  .intro-image { order: 1; }
+}
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }

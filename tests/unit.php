@@ -119,27 +119,41 @@ $same('has_page is false for a link-only entry', has_page(['text' => '', 'link' 
 
 $same('hex_color lowers a colour', hex_color('#AbCdEf'), '#abcdef');
 $same('hex_color refuses CSS', hex_color('#fff;}body{'), '');
-$same('mix blends two colours', mix('#000000', '#ffffff', .5), '#808080');
 $none = ['font' => '', 'bg' => '', 'fg' => '', 'accent' => ''];
 $same('custom_css is empty without a choice', custom_css($none), '');
 $same('custom_css sets a system font', custom_css(['font' => 'mono'] + $none), ':root { --text: ' . FONTS['mono']['stack'] . "; }\n");
-$same('custom_css loads both subsets of a shipped font', substr_count(custom_css(['font' => 'inter'] + $none), '@font-face'), 2);
+$same('custom_css loads no font file', custom_css(['font' => 'inter'] + $none), ":root { --text: Inter, system-ui, sans-serif; }\n");
+$same('custom_css loads no font file', str_contains(custom_css(['font' => 'source-serif'] + $none), '@font-face'), false);
 $same(
-    'custom_css derives the quiet tones',
+    'custom_css sets the three colours and the scheme',
     custom_css(['bg' => '#ffffff', 'fg' => '#000000', 'accent' => '#ff0000'] + $none),
-    ":root { --bg: #ffffff; --fg: #000000; --accent: #ff0000; --muted: #616161; --line: #d9d9d9; --card: #f5f5f5; color-scheme: light; }\n",
+    ":root { --bg: #ffffff; --fg: #000000; --accent: #ff0000; color-scheme: light; }\n",
 );
 $same('custom_css tells the browser a dark palette is dark', str_contains(custom_css(['bg' => '#14181c', 'fg' => '#e8e6e1', 'accent' => '#e0a458'] + $none), 'color-scheme: dark;'), true);
 $same('custom_css ignores a value that is no colour', custom_css(['bg' => 'red', 'fg' => '#000000', 'accent' => '#ff0000'] + $none), '');
-$adminCss = (string) file_get_contents(__DIR__ . '/../public/assets/admin.css');
-foreach (FONTS as $font) {
-    foreach ($font['file'] !== '' ? array_keys(FONT_SUBSETS) : [] as $subset) {
-        $same('font file ' . $font['file'] . '-' . $subset . ' ships', is_file(__DIR__ . '/../public/assets/fonts/' . $font['file'] . '-' . $subset . '.woff2'), true);
-        $same('admin.css loads ' . $font['file'] . '-' . $subset, str_contains($adminCss, 'fonts/' . $font['file'] . '-' . $subset . '.woff2'), true);
+// The two subsets each shipped font comes in; a browser loads only the ones a page needs.
+$subsets = [
+    'latin' => 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
+    'latin-ext' => 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF',
+];
+$sheets = ['admin.css' => ['admin.css loads ', 'admin.css has the range of '], 'base.css' => ['base.css loads ', 'base.css has the range of ']];
+foreach ($sheets as $name => [$loads, $hasRange]) {
+    $css = (string) file_get_contents(__DIR__ . '/../public/assets/' . $name);
+    foreach (FONTS as $font) {
+        foreach ($font['file'] !== '' ? array_keys($subsets) : [] as $subset) {
+            $same('font file ' . $font['file'] . '-' . $subset . ' ships', is_file(__DIR__ . '/../public/assets/fonts/' . $font['file'] . '-' . $subset . '.woff2'), true);
+            $same($loads . $font['file'] . '-' . $subset, str_contains($css, 'url("fonts/' . $font['file'] . '-' . $subset . '.woff2") format("woff2")'), true);
+        }
+    }
+    foreach ($subsets as $subset => $range) {
+        $same($hasRange . $subset, substr_count($css, 'unicode-range: ' . $range . ';'), 2);
     }
 }
-foreach (FONT_SUBSETS as $subset => $range) {
-    $same('admin.css has the range of ' . $subset, str_contains($adminCss, 'unicode-range: ' . $range . ';'), true);
+foreach (['paper', 'gallery', 'mono'] as $theme) {
+    $css = (string) file_get_contents(__DIR__ . '/../public/themes/' . $theme . '.css');
+    $same($theme . ' declares its palette twice', [preg_match_all('/--bg:\s*#[0-9a-f]{6}/', $css), preg_match_all('~/\* text [\d.]+:1, muted [\d.]+:1, accent [\d.]+:1 \*/~', $css)], [2, 2]);
+    $same($theme . ' leaves the tones to base.css', preg_match('/\.fixed|--(muted|line|card):/', $css), 0);
+    $same($theme . ' hides nothing', preg_match('/display:\s*none|visibility:\s*hidden/', $css), 0);
 }
 
 $taken = Store::normalize(['entries' => [['id' => str_repeat('a', 16), 'slug' => 'hello', 'title' => 'x']]]);
