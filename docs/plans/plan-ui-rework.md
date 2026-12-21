@@ -658,8 +658,8 @@ Commit: `feat(themes)!`. Its body holds these lines.
 - [x] Smoke `theme colours are back`: `/` has `<meta name="color-scheme" content="light dark">`.
 - [x] Smoke `base.css loads the shipped font`: `/assets/base.css` has `url("fonts/inter-latin.woff2")`.
 - [x] `grep -c 'not(.fixed)' AGENTS.md` prints 0 and `grep -c 'color-mix' AGENTS.md` prints 1.
-- [ ] `grep -cE 'no motion but the page cross-fade|within 9,000 bytes' AGENTS.md` prints 2.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] `grep -cE 'no motion but the page cross-fade|within 9,000 bytes' AGENTS.md` prints 2.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 9: paper redrawn
 
