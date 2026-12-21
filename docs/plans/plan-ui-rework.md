@@ -163,25 +163,25 @@ a, button, .button, .choice, input, textarea, select { transition: color var(--f
 
 ### Acceptance criteria
 
-- [ ] Smoke `a refused setup names the error in its title`: the first 422 has `<title>Fehler: Verwaltung – Baselayer</title>`.
-- [ ] Smoke `a refused entry names the error in its title`: `entry without a title is refused` has `<title>Error: Admin – Baselayer</title>`.
-- [ ] Smoke `a wrong password names the error in its title` on the 401, and `GET /admin` lacks `<title>Error`.
-- [ ] Smoke `the notice links the title field`: that 422 has `id="error"><a href="#title">` and `aria-invalid="true" aria-describedby="error"`.
-- [ ] Smoke `the notice links the link field` on the `javascript:` refusal: `<a href="#link">` and `aria-describedby="link-help error"`.
-- [ ] Smoke `the notice links the image field` on the `.jpg` refusal: `<a href="#image">` and `aria-describedby="image-help error"`.
-- [ ] Smoke `a flashed error is an alert`: `the refusal is reported` checks `class="notice error" role="alert"`; a saved start page has `role="status"`.
-- [ ] Smoke `a move returns to the moved row`: `move up` answers `Location: $PREFIX/admin#up-$ID`, and the list has `id="up-$ID"`.
-- [ ] Smoke `a new entry starts as a page` with no entry, and `a new entry starts as a link` after `Dropped` leads.
-- [ ] Smoke `a new entry starts as a page again` after `Kept` leads.
-- [ ] `grep -c 'details class="panel slug" open' tests/smoke.sh` prints 1: `a refused new entry shows the typed address` checks it.
-- [ ] Smoke `$path has no counter element`, in the loop over the admin pages: the body lacks `char-count`.
-- [ ] `grep -rliE 'char-count|CharCount' public` prints nothing, and `grep -c "'count' =>" public/app/lang.php` prints 0.
-- [ ] Smoke `the admin script defines four elements`: `grep -c 'customElements.define' public/assets/admin.js` is 4.
-- [ ] `grep -E 'font-size: \.(75|8125)rem' public/assets/admin.css | grep -vc '^\.mini'` prints 0.
-- [ ] `grep -cE -- '--border: #(85858b|7a7a84)' public/assets/admin.css` prints 2.
-- [ ] `grep -cE 'prefers-reduced-motion: reduce|@view-transition|--fast: 120ms; --enter: 200ms' public/assets/admin.css` prints 3.
-- [ ] `grep -c 'stores nothing and warns of nothing' AGENTS.md` prints 1.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] Smoke `a refused setup names the error in its title`: the first 422 has `<title>Fehler: Verwaltung – Baselayer</title>`.
+- [x] Smoke `a refused entry names the error in its title`: `entry without a title is refused` has `<title>Error: Admin – Baselayer</title>`.
+- [x] Smoke `a wrong password names the error in its title` on the 401, and `GET /admin` lacks `<title>Error`.
+- [x] Smoke `the notice links the title field`: that 422 has `id="error"><a href="#title">` and `aria-invalid="true" aria-describedby="error"`.
+- [x] Smoke `the notice links the link field` on the `javascript:` refusal: `<a href="#link">` and `aria-describedby="link-help error"`.
+- [x] Smoke `the notice links the image field` on the `.jpg` refusal: `<a href="#image">` and `aria-describedby="image-help error"`.
+- [x] Smoke `a flashed error is an alert`: `the refusal is reported` checks `class="notice error" role="alert"`; a saved start page has `role="status"`.
+- [x] Smoke `a move returns to the moved row`: `move up` answers `Location: $PREFIX/admin#up-$ID`, and the list has `id="up-$ID"`.
+- [x] Smoke `a new entry starts as a page` with no entry, and `a new entry starts as a link` after `Dropped` leads.
+- [x] Smoke `a new entry starts as a page again` after `Kept` leads.
+- [x] `grep -c 'details class="panel slug" open' tests/smoke.sh` prints 1: `a refused new entry shows the typed address` checks it.
+- [x] Smoke `$path has no counter element`, in the loop over the admin pages: the body lacks `char-count`.
+- [x] `grep -rliE 'char-count|CharCount' public` prints nothing, and `grep -c "'count' =>" public/app/lang.php` prints 0.
+- [x] Smoke `the admin script defines four elements`: `grep -c 'customElements.define' public/assets/admin.js` is 4.
+- [x] `grep -E 'font-size: \.(75|8125)rem' public/assets/admin.css | grep -vc '^\.mini'` prints 0.
+- [x] `grep -cE -- '--border: #(85858b|7a7a84)' public/assets/admin.css` prints 2.
+- [x] `grep -cE 'prefers-reduced-motion: reduce|@view-transition|--fast: 120ms; --enter: 200ms' public/assets/admin.css` prints 3.
+- [x] `grep -c 'stores nothing and warns of nothing' AGENTS.md` prints 1.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 2: Upload shrink in image-preview
 

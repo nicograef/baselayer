@@ -23,7 +23,7 @@ $entry = $kind === 'entries';
 <a class="back" href="<?= e($app->url('admin')) ?>"><?= Admin::icon('back') ?> <?= e($app->t('nav_content')) ?></a>
 <h1><?= e($app->t($exists ? ($entry ? 'edit_entry' : 'edit_page') : ($entry ? 'new_entry' : 'new_page'))) ?></h1>
 <?php if ($error !== null) : ?>
-<p class="notice error" role="alert" id="error"><?= $invalid !== '' ? '<a href="#' . $invalid . '">' . e($error) . '</a>' : e($error) ?></p>
+<p class="notice error" role="alert" id="error"><?= $invalid !== '' ? '<a href="#' . e($invalid) . '">' . e($error) . '</a>' : e($error) ?></p>
 <?php endif; ?>
 <form method="post" action="<?= e($app->url('admin/save')) ?>" enctype="multipart/form-data">
   <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
