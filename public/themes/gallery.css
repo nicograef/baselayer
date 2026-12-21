@@ -19,6 +19,7 @@ body { font-size: 1rem; line-height: 1.55; }
 .intro-image img { width: 100%; }
 .intro-text > * { color: var(--muted); }
 .intro-text > p:first-child { color: var(--fg); font-size: 1.25rem; line-height: 1.4; }
+.intro-text a, .item-text a, .item-link { color: var(--accent); }
 
 .entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 2.5rem 2rem; align-items: end; padding-bottom: 3rem; }
 .entry-body { display: flex; flex-direction: column; font-size: .9375rem; }
@@ -34,9 +35,9 @@ body { font-size: 1rem; line-height: 1.55; }
 .item h1 { order: -1; font-size: 1.5rem; font-weight: 500; line-height: 1.25; }
 .item-info, .item-summary { margin-top: .25rem; color: var(--muted); }
 .item-text { margin-top: 1.5rem; }
-.item-text h2, .item-text h3 { margin-top: 1.5em; line-height: 1.3; }
-.item-text h2 { font-size: 1.25rem; }
-.item-text h3 { font-size: 1.0625rem; }
+:is(.item-text, .intro-text) :is(h2, h3) { margin-top: 1.5em; line-height: 1.3; }
+:is(.item-text, .intro-text) h2 { font-size: 1.25rem; }
+:is(.item-text, .intro-text) h3 { font-size: 1.0625rem; }
 .item-link { margin-top: 1.5rem; }
 .item-link::after { content: " →"; }
 
