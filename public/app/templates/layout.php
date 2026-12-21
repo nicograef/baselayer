@@ -12,7 +12,7 @@ defined('BASELAYER') || exit;
  * @var string $title
  * @var string $description
  * @var string $canonical
- * @var array{id: string, w: int, h: int, widths: list<int>, alt: string}|null $image
+ * @var array{id: string, w: int, h: int, widths: list<int>, alt: string, credit: string}|null $image
  * @var string $content
  */
 $site = $app->data['site'];

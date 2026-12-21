@@ -36,6 +36,8 @@ The text of an entry or page and the intro take plain text. A blank line starts 
 `[label](https://example.org)` makes a link. Addresses starting with `https://` and mail addresses become links by themselves.
 The footer text takes the links only.
 
+Every image takes a description and a photo credit. The credit is shown on the image exactly as typed.
+
 The entry form asks what a click on the entry does. It opens a link, or the entry's own page.
 An entry that opens a link has no page. Its card shows the link text, else the name of the linked website.
 

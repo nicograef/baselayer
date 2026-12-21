@@ -266,6 +266,7 @@ printf '<?php echo "owned"; ?>' >"$WORK/shell.jpg"
 
 status "entry form opens" 200 "$(req GET /admin/entries/new)"
 has "a new entry starts as a page" 'value="page" checked'
+has "the entry form has the credit field" 'name="credit" maxlength="120"'
 status "entry without a title is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=')"
 has "a refused entry names the error in its title" '<title>Error: Admin – Baselayer</title>'
 has "the notice links the title field" 'id="error"><a href="#title">'
@@ -281,8 +282,9 @@ req GET /admin >/dev/null
 has "the new entry is named in the notice" 'now comes first'
 has "the notice links the new entry" "<a href=\"$PREFIX/first-work\">"
 ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
-status "a refused edit answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F 'alt=Typed alt' -F 'label=Typed label')"
+status "a refused edit answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F 'alt=Typed alt' -F 'credit=Typed credit' -F 'label=Typed label')"
 has "a refused edit keeps the typed alt text" 'value="Typed alt"'
+has "a refused edit keeps the typed credit" 'value="Typed credit"'
 has "a refused edit keeps the typed label" 'value="Typed label"'
 status "a refused edit with the image tick answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F "id=$ID" -F kind=entries -F 'title=' -F removeImage=1)"
 has "a refused edit keeps the tick that removes the image" 'name="removeImage" value="1" checked'
@@ -338,13 +340,25 @@ has "start page shows its image" '<figure class="intro-image">'
 count "one lead image on the start page with a start image" 'fetchpriority="high"' 1
 if [[ "$(grep -o '<img' "$BODY" | wc -l)" == "$(($(grep -o 'loading="lazy"' "$BODY" | wc -l) + 1))" ]]; then ok "every other image is lazy"; else fail "every other image is lazy"; fi
 has "start page image has its alt text" 'alt="Ada at &lt;work&gt;"'
+lacks "an image without a credit prints no caption" '<figcaption'
 has "start page title carries the tagline" '<title>Ada – Kept line</title>'
 has "a start page save keeps the theme beside an image" '/themes/gallery.css'
+status "a kept image takes a credit" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'alt=Ada at <work>' -F 'credit=Foto: <Ada> / Agentur')"
+req GET / >/dev/null
+has "the credit shows escaped on the start page" '<figcaption class="credit">Foto: &lt;Ada&gt; / Agentur</figcaption>'
+count "only the image with a credit prints a caption" '<figcaption' 1
+status "an entry with image and text takes a credit" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Credited Work' -F 'text=Body.' -F 'credit=By <Grace>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
+req GET /credited-work >/dev/null
+has "the credit shows escaped on the entry page" '<figcaption class="credit">By &lt;Grace&gt;</figcaption></figure>'
+req GET /admin >/dev/null
+CREDITED="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
+status "the credited entry is deleted" 303 "$(req POST /admin/delete -d "csrf=$TOKEN" -d "id=$CREDITED" -d kind=entries)"
 # With an entry image, a page and the start page image in place.
 for path in /admin /admin/entries/new /admin/pages/new "/admin/edit/$ID" /admin/start /admin/design /admin/account; do
   status "$path opens" 200 "$(req GET "$path")"
   clean "$path"
   lacks "$path has no counter element" 'char-count'
+  if [[ "$path" == /admin/start ]]; then has "the start form has the credit field" 'name="credit" maxlength="120"'; fi
   header_is "$path allows the admin script and blob: images only" "$ADMIN_CSP"
 done
 status "a PHP file as start page image is refused" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F "image=@$WORK/shell.jpg;type=image/jpeg")"
@@ -359,11 +373,13 @@ req GET / >/dev/null
 lacks "start page shows no image" 'intro-image'
 AFTER="$(find "$DOCROOT/media" -name '*.webp' | wc -l | tr -d ' ')"
 if [[ "$((BEFORE - AFTER))" == 3 ]]; then ok "its three files are gone"; else fail "its three files are gone ($BEFORE before, $AFTER after)"; fi
-status "a refused first start page image answers" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'alt=Typed start alt' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
+status "a refused first start page image answers" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'alt=Typed start alt' -F 'credit=Typed start credit' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
 req GET /admin/start >/dev/null
 has "the refused first image keeps its typed alt text" 'value="Typed start alt"'
+has "the refused first image keeps its typed credit" 'value="Typed start credit"'
 req GET /admin/start >/dev/null
 lacks "the typed alt text is shown once" 'Typed start alt'
+lacks "the typed credit is shown once" 'Typed start credit'
 status "the language changes" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'lang=de')"
 req GET /admin/start >/dev/null
 has "the notice is in the new language" '<span>Startseite gespeichert.</span>'

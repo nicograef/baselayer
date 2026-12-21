@@ -8,7 +8,7 @@ defined('BASELAYER') || exit;
 
 /**
  * @var App $app
- * @var array{id: string, slug: string, title: string, summary: string, text: string, link: string, label: string, info: string, updated: int, footer: bool, image: array{id: string, w: int, h: int, widths: list<int>, alt: string}|null} $item
+ * @var array{id: string, slug: string, title: string, summary: string, text: string, link: string, label: string, info: string, updated: int, footer: bool, image: array{id: string, w: int, h: int, widths: list<int>, alt: string, credit: string}|null} $item
  * @var 'entries'|'pages' $kind
  * @var array{slug: string, title: string}|null $previous
  * @var array{slug: string, title: string}|null $next

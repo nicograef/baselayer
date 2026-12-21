@@ -204,7 +204,7 @@ final class Store
             return null;
         }
         sort($widths);
-        return ['id' => $id, 'w' => $w, 'h' => $h, 'widths' => $widths, 'alt' => field($raw['alt'] ?? '', 300)];
+        return ['id' => $id, 'w' => $w, 'h' => $h, 'widths' => $widths, 'alt' => field($raw['alt'] ?? '', 300), 'credit' => field($raw['credit'] ?? '', 120)];
     }
 
     /**

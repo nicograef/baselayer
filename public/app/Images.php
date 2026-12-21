@@ -101,7 +101,7 @@ final class Images
             }
             chmod($path, 0644);
         }
-        return ['id' => $id, 'w' => $width, 'h' => $height, 'widths' => $targets, 'alt' => ''];
+        return ['id' => $id, 'w' => $width, 'h' => $height, 'widths' => $targets, 'alt' => '', 'credit' => ''];
     }
 
     /** @param array{id: string, widths: list<int>, ...}|null $image */

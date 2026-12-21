@@ -182,10 +182,11 @@ final class Admin
      * @param 'link'|'page'|null $click the submitted choice; without one it follows from the stored text and link
      * @param string|null $alt the submitted image description; without one the stored
      */
-    private function form(string $kind, array $item, bool $exists = false, ?string $error = null, ?string $click = null, ?string $alt = null): void
+    private function form(string $kind, array $item, bool $exists = false, ?string $error = null, ?string $click = null, ?string $alt = null, ?string $credit = null): void
     {
         $click ??= has_page($item, 'entries') ? 'page' : 'link';
         $alt ??= $item['image']['alt'] ?? '';
+        $credit ??= $item['image']['credit'] ?? '';
         $invalid = match (true) {
             $error === null => '',
             $error === 'err_title' => 'title',
@@ -194,7 +195,7 @@ final class Admin
             default => '',
         };
         $text = $error === null ? null : $this->app->t($error, (string) Images::limitMb());
-        $this->render('edit', ['kind' => $kind, 'item' => $item, 'exists' => $exists, 'error' => $text, 'invalid' => $invalid, 'click' => $click, 'alt' => $alt, 'remove' => isset($_POST['removeImage'])]);
+        $this->render('edit', ['kind' => $kind, 'item' => $item, 'exists' => $exists, 'error' => $text, 'invalid' => $invalid, 'click' => $click, 'alt' => $alt, 'credit' => $credit, 'remove' => isset($_POST['removeImage'])]);
     }
 
     /**
@@ -237,9 +238,11 @@ final class Admin
             'footer' => $kind === 'pages' && isset($_POST['footer']),
         ]);
         $alt = self::post('alt', 300);
+        $credit = self::post('credit', 120);
         $item['image'] = $old['image'] ?? null;
         if ($item['image'] !== null) {
             $item['image']['alt'] = $alt;
+            $item['image']['credit'] = $credit;
         }
 
         $error = match (true) {
@@ -255,7 +258,7 @@ final class Admin
         if ($error !== null) {
             http_response_code(422);
             $item['link'] = $item['link'] !== '' ? $item['link'] : $link;
-            $this->form($kind, $item, $old !== null, $error, $click, $alt);
+            $this->form($kind, $item, $old !== null, $error, $click, $alt, $credit);
             return;
         }
         // An entry that opens a link has no page, so it keeps no text.
@@ -263,7 +266,7 @@ final class Admin
             $item['text'] = '';
         }
         if (is_array($upload)) {
-            $item['image'] = ['alt' => $alt] + $upload;
+            $item['image'] = ['alt' => $alt, 'credit' => $credit] + $upload;
         } elseif (isset($_POST['removeImage'])) {
             $item['image'] = null;
         }
@@ -355,8 +358,13 @@ final class Admin
     private function startForm(): void
     {
         $alt = $_SESSION['alt'] ?? null;
-        unset($_SESSION['alt']);
-        $this->render('start', ['alt' => is_string($alt) ? $alt : $this->app->data['site']['image']['alt'] ?? '']);
+        $credit = $_SESSION['credit'] ?? null;
+        unset($_SESSION['alt'], $_SESSION['credit']);
+        $image = $this->app->data['site']['image'];
+        $this->render('start', [
+            'alt' => is_string($alt) ? $alt : $image['alt'] ?? '',
+            'credit' => is_string($credit) ? $credit : $image['credit'] ?? '',
+        ]);
     }
 
     private function start(): void
@@ -366,9 +374,11 @@ final class Admin
         $image = is_array($upload) ? $upload : (isset($_POST['removeImage']) ? null : $old);
         if ($image !== null) {
             $image['alt'] = self::post('alt', 300);
+            $image['credit'] = self::post('credit', 120);
         } elseif (is_string($upload)) {
-            // No image can hold the description of a refused one; the next form shows it once.
+            // No image can hold the description and credit of a refused one; the next form shows them once.
             $_SESSION['alt'] = self::post('alt', 300);
+            $_SESSION['credit'] = self::post('credit', 120);
         }
         $this->saveSite([
             'title' => self::post('title', 120),

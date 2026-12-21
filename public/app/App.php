@@ -167,13 +167,14 @@ final class App
     }
 
     /**
-     * An image in its figure, as the shared templates print every image.
+     * An image in its figure, as the shared templates print every image, with its photo credit as the caption.
      *
      * @param Image $image
      */
     public function figure(array $image, string $class, string $sizes, bool $lead = false): string
     {
-        return '<figure class="' . e($class) . '">' . $this->img($image, $sizes, $lead) . '</figure>';
+        return '<figure class="' . e($class) . '">' . $this->img($image, $sizes, $lead)
+            . ($image['credit'] !== '' ? '<figcaption class="credit">' . e($image['credit']) . '</figcaption>' : '') . '</figure>';
     }
 
     /**

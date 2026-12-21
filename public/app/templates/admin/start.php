@@ -10,6 +10,7 @@ defined('BASELAYER') || exit;
  * @var App $app
  * @var string $csrf
  * @var string $alt
+ * @var string $credit
  */
 $site = $app->data['site'];
 ?>
@@ -50,6 +51,11 @@ $site = $app->data['site'];
       <label for="alt"><?= e($app->t('f_alt')) ?></label>
       <input id="alt" name="alt" maxlength="300" value="<?= e($alt) ?>" aria-describedby="alt-help">
       <p class="help" id="alt-help"><?= e($app->t('s_alt_help')) ?></p>
+    </div>
+    <div class="field">
+      <label for="credit"><?= e($app->t('f_credit')) ?></label>
+      <input id="credit" name="credit" maxlength="120" value="<?= e($credit) ?>" aria-describedby="credit-help">
+      <p class="help" id="credit-help"><?= e($app->t('f_credit_help')) ?></p>
     </div>
   </fieldset>
 

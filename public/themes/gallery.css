@@ -32,7 +32,7 @@ body { background: var(--bg); color: var(--fg); font: 1rem/1.6 var(--text); }
 .entry-plain .entry-card { padding: 1.5rem; border: 1px solid var(--line); }
 
 .item { display: flex; flex-direction: column; padding: 1rem 0 3rem; }
-.item-image { order: -1; margin-bottom: 2rem; }
+.item-image { order: -1; width: fit-content; margin: 0 auto 2rem; }
 .item-image img { width: auto; max-height: 82vh; margin-inline: auto; }
 .item-header, .item-text, .item-link { width: min(100%, 40rem); margin-inline: auto; }
 .item-page .item-header { padding-top: 2rem; }

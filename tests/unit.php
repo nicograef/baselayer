@@ -91,6 +91,10 @@ $same('normalize replaces a bad id', preg_match('/^[a-f0-9]{16}$/', $data['entri
 $same('normalize slugifies', $data['entries'][0]['slug'], 'a-b');
 $same('normalize drops an unsafe link', $data['entries'][0]['link'], '');
 $same('normalize drops an image with a path as id', $data['entries'][0]['image'], null);
+$credited = static fn (array $image): ?array => Store::normalize(['site' => ['image' => $image + ['id' => str_repeat('a', 16), 'w' => 1, 'h' => 1, 'widths' => [1]]]])['site']['image'];
+$same('normalize cuts a credit to 120 characters', $credited(['credit' => str_repeat('ä', 121)])['credit'] ?? null, str_repeat('ä', 120));
+$same('normalize reads a missing credit as empty', $credited([])['credit'] ?? null, '');
+$same('normalize keeps a credit on one line', $credited(['credit' => "Foto: A\r\n/ B"])['credit'] ?? null, 'Foto: A/ B');
 
 $same('item keeps a change time', Store::item(['updated' => 1750000000])['updated'], 1750000000);
 $same('item has no change time by default', [Store::item([])['updated'], Store::item(['updated' => -5])['updated'], Store::item(['updated' => '1750000000'])['updated']], [0, 0, 0]);
