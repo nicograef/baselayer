@@ -806,17 +806,17 @@ The start image and the image of an entry page keep the credit overlay of `base.
 
 ### Acceptance criteria
 
-- [ ] Smoke `mono preloads its font`: with `mono` and no chosen font, `/` has one `rel="preload"` naming `inter-latin.woff2`.
-- [ ] Smoke `the mono card draws a list`: `/admin/design` has `<rect x="10" y="20" width="100" height="1"`.
-- [ ] Smoke `the start form explains the statement`: `/admin/start` has `The first paragraph is shown large`.
-- [ ] `grep -c 'display: contents' public/themes/mono.css` prints 1, and `grep -c -- '--page: 64rem' public/themes/mono.css` prints 1.
-- [ ] `grep -cE 'box-shadow|border: 2px|border-radius' public/themes/mono.css` prints 0.
-- [ ] Unit and smoke checks of phase 8 on palette, tones, hidden fields, motion and bytes pass for `mono.css`.
-- [ ] `ls $SHOTS/mono-home-375.png $SHOTS/mono-home-1440.png $SHOTS/mono-item-375.png $SHOTS/mono-item-1440.png $SHOTS/mono-page-1440.png` lists five files.
-- [ ] They show `/`, `/sommer-sonne-sorgen` and `/impressum` of the `mono` demo site. `php -r 'echo getimagesize($argv[1])[0];' $SHOTS/mono-home-375.png` prints 375.
-- [ ] No shot shows overlapping text or content cut off at the right edge.
-- [ ] `grep -c 'bold cards' README.md` prints 0.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] Smoke `mono preloads its font`: with `mono` and no chosen font, `/` has one `rel="preload"` naming `inter-latin.woff2`.
+- [x] Smoke `the mono card draws a list`: `/admin/design` has `<rect x="10" y="20" width="100" height="1"`.
+- [x] Smoke `the start form explains the statement`: `/admin/start` has `The first paragraph is shown large`.
+- [x] `grep -c 'display: contents' public/themes/mono.css` prints 1, and `grep -c -- '--page: 64rem' public/themes/mono.css` prints 1.
+- [x] `grep -cE 'box-shadow|border: 2px|border-radius' public/themes/mono.css` prints 0.
+- [x] Unit and smoke checks of phase 8 on palette, tones, hidden fields, motion and bytes pass for `mono.css`.
+- [x] `ls $SHOTS/mono-home-375.png $SHOTS/mono-home-1440.png $SHOTS/mono-item-375.png $SHOTS/mono-item-1440.png $SHOTS/mono-page-1440.png` lists five files.
+- [x] They show `/`, `/sommer-sonne-sorgen` and `/impressum` of the `mono` demo site. `php -r 'echo getimagesize($argv[1])[0];' $SHOTS/mono-home-375.png` prints 375.
+- [x] No shot shows overlapping text or content cut off at the right edge.
+- [x] `grep -c 'bold cards' README.md` prints 0.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 12: The pilot's update
 
