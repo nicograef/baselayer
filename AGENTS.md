@@ -39,7 +39,8 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - One lead image per page has `fetchpriority="high"`; every other image is lazy. Shared templates print images through `App::figure()`.
 - Every state change is a POST that `Admin::handle()` checks for a CSRF token.
 - Data files in `data/` are written through `Store`, which adds the exit guard and writes atomically.
-- An upload is never stored as sent. `Images::store()` re-encodes it and chooses the file name.
+- An upload is never stored as sent. `Images::store()` and `Images::storeIcon()` re-encode it and choose the file name.
+- `media/` serves WebP images and the icon's two PNG files, nothing else.
 - A new file type served directly needs a rule in `.htaccess` and the same rule in `index.php`.
 - A new interface string goes into both languages in `lang.php`; a unit test compares the keys.
 - A shipped theme is CSS only. A layout need that CSS cannot meet changes the shared templates for all themes.

@@ -139,15 +139,24 @@ final class App
         return $css === '' ? '' : $this->url('assets/custom.css') . '?v=' . hash('crc32b', $css);
     }
 
-    /** URL of the site's icon; the hash renews the long cache lifetime. */
+    /** URL of the site's icon: the uploaded one at 180 px, else the letter. The hash renews the letter's long cache lifetime. */
     public function iconUrl(): string
     {
+        $icon = $this->data['site']['icon'];
+        if ($icon !== '') {
+            return $this->url('media/' . $icon . '-180.png');
+        }
         return $this->url('favicon.svg') . '?v=' . hash('crc32b', $this->iconSvg());
     }
 
     /** The icon lines of a head, for public pages and the admin. */
     public function iconLinks(): string
     {
+        $icon = $this->data['site']['icon'];
+        if ($icon !== '') {
+            return '<link rel="icon" type="image/png" sizes="32x32" href="' . e($this->url('media/' . $icon . '-32.png')) . '">' . "\n"
+                . '<link rel="apple-touch-icon" href="' . e($this->iconUrl()) . '">' . "\n";
+        }
         return '<link rel="icon" type="image/svg+xml" href="' . e($this->iconUrl()) . '">' . "\n";
     }
 

@@ -1,8 +1,9 @@
-# Baselayer: only stylesheets, shipped fonts, processed images, theme images, the admin script and the theme script are served as files.
+# Baselayer: only stylesheets, shipped fonts, processed images, the icon, theme images, the admin script and the theme script are served as files.
 # Every other request goes to index.php; app/ and data/ deny access.
 Options -Indexes
 AddDefaultCharset utf-8
 AddType image/webp .webp
+AddType image/png .png
 AddType font/woff2 .woff2
 AddType text/javascript .js
 DirectoryIndex index.php
@@ -32,7 +33,7 @@ DirectorySlash Off
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^(assets|themes)/[\w-]+\.css$ - [L]
     RewriteCond %{REQUEST_FILENAME} -f
-    RewriteRule ^media/[\w-]+\.webp$ - [L]
+    RewriteRule ^media/[\w-]+\.(webp|png)$ - [L]
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^assets/fonts/[\w-]+\.woff2$ - [L]
     RewriteCond %{REQUEST_FILENAME} -f
@@ -55,7 +56,7 @@ DirectorySlash Off
     Header always set X-Content-Type-Options "nosniff"
     # Image names are random, stylesheet URLs carry ?v=<mtime> and a font file never changes under its name.
     # Theme images, the admin script and the theme script change under their names: their addresses come from asset() only.
-    <FilesMatch "\.(css|js|webp|woff2)$">
+    <FilesMatch "\.(css|js|webp|png|woff2)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
 </IfModule>

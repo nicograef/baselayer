@@ -21,7 +21,7 @@ $entries = array_slice($app->data['entries'], 0, 2);
 ?>
 <h1><?= e($app->t('nav_design')) ?></h1>
 <p class="lead"><?= e($app->t('d_help')) ?></p>
-<form method="post" action="<?= e($app->url('admin/design')) ?>">
+<form method="post" action="<?= e($app->url('admin/design')) ?>" enctype="multipart/form-data">
   <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
   <design-preview class="cols">
     <div class="main-col">
@@ -72,6 +72,18 @@ $entries = array_slice($app->data['entries'], 0, 2);
 <?php endforeach; ?>
           <p class="notice" role="status" data-contrast data-ok="<?= e($app->t('contrast_ok')) ?>" data-low="<?= e($app->t('contrast_low')) ?>" hidden></p>
         </div>
+      </fieldset>
+
+      <fieldset class="panel">
+        <legend><?= e($app->t('s_icon')) ?></legend>
+        <image-preview>
+          <img class="preview" src="<?= e($app->iconUrl()) ?>" alt="" width="64" height="64">
+          <input id="icon" name="icon" type="file" accept="image/jpeg,image/png,image/webp" aria-label="<?= e($app->t('s_icon')) ?>" aria-describedby="icon-help">
+        </image-preview>
+        <p class="help" id="icon-help"><?= e($app->t('s_icon_help', (string) Images::limitMb())) ?></p>
+<?php if ($site['icon'] !== '') : ?>
+        <label class="check"><input type="checkbox" name="removeIcon" value="1"> <?= e($app->t('s_icon_remove')) ?></label>
+<?php endif; ?>
       </fieldset>
 
     </div>

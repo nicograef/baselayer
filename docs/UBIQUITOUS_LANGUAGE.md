@@ -14,4 +14,5 @@
 | Palette | A site's own background, text and accent colour; set together, fixed for every device. | colour scheme, dark mode |
 | Lead image | The one image of a page that loads first: the start image, else the first entry image; on an entry or page its own. | hero, LCP image |
 | Photo credit | The one line naming who made an image, shown on it exactly as typed. | byline, copyright, caption |
-| Media | The WebP files Baselayer derives from an upload. | uploads, attachments |
+| Media | The WebP files Baselayer derives from an upload, and the icon's two PNG files. | uploads, attachments |
+| Icon | The square image of the browser tab and home screen. | favicon, logo |

@@ -9,7 +9,7 @@ defined('BASELAYER') || exit;
 /**
  * @phpstan-type Image array{id: string, w: int, h: int, widths: list<int>, alt: string, credit: string}
  * @phpstan-type Item array{id: string, slug: string, title: string, summary: string, text: string, link: string, label: string, info: string, updated: int, footer: bool, image: Image|null}
- * @phpstan-type Site array{title: string, tagline: string, intro: string, image: Image|null, footer: string, lang: string, theme: string, font: string, bg: string, fg: string, accent: string}
+ * @phpstan-type Site array{title: string, tagline: string, intro: string, image: Image|null, footer: string, icon: string, lang: string, theme: string, font: string, bg: string, fg: string, accent: string}
  * @phpstan-type Data array{site: Site, entries: list<Item>, pages: list<Item>}
  */
 final class Types

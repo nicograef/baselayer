@@ -18,8 +18,8 @@ HEAD="$WORK/head"
 SERVER_PID=""
 FAILED=0
 APACHE=0
-# The fixture theme of "Theme folder" below the served folder, then three scripts outside it.
-FIXTURE=(themes/fixture.css themes/fixture themes/script.js assets/script.js assets/stray.js)
+# The fixture theme of "Theme folder" below the served folder, then three scripts and a PNG outside it.
+FIXTURE=(themes/fixture.css themes/fixture themes/script.js assets/script.js assets/stray.js assets/stray.png)
 
 cleanup() {
   [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
@@ -565,7 +565,7 @@ defined('BASELAYER') || exit;
 <p>fixture-admin</p>
 PHP
 php -r 'imagewebp(imagecreatetruecolor(8, 8), $argv[1]);' "$DOCROOT/themes/fixture/logo.webp"
-# The one script and six files the whitelist must not serve.
+# The one script and seven files the whitelist must not serve.
 for file in themes/fixture/{script.js,other.js,sub/script.js,notes.txt} "${FIXTURE[@]:2}"; do
   printf '// fixture\n' >"$DOCROOT/$file"
 done
@@ -651,6 +651,74 @@ req GET / >/dev/null
 has "the shared templates are back" 'class="entries"'
 header_is "a theme without a script keeps the policy" "$CSP"
 lacks "a public page of a signed-in owner loads no admin script" 'admin.js'
+
+# ── Icon ──
+pngs() { find "$DOCROOT/media" -name "*${1:-}.png" 2>/dev/null | wc -l | tr -d ' '; }
+ICON_FORM=(-F "csrf=$TOKEN" -F 'theme=gallery')
+req GET /admin/design >/dev/null
+has "the design form shows the icon in effect" "class=\"preview\" src=\"$PREFIX/favicon.svg?v="
+lacks "the remove tick shows only with an icon" 'name="removeIcon"'
+status "an icon upload answers" 303 "$(req POST /admin/design "${ICON_FORM[@]}" -F "icon=@$WORK/photo.jpg;type=image/jpeg")"
+if [[ "$(pngs -32)" == 1 && "$(pngs -180)" == 1 ]] \
+  && php -r 'foreach (glob($argv[1] . "/*-180.png") as $f) { $i = getimagesize($f); exit($i[0] === 180 && $i[1] === 180 && $i[2] === IMAGETYPE_PNG ? 0 : 1); } exit(1);' "$DOCROOT/media"; then
+  ok "an icon upload stores two PNG files"
+else
+  fail "an icon upload stores two PNG files"
+fi
+for path in / /admin; do
+  req GET "$path" >/dev/null
+  has "the head links the uploaded icon" "<link rel=\"icon\" type=\"image/png\" sizes=\"32x32\" href=\"$PREFIX/media/"
+  has "the head links the uploaded icon" "<link rel=\"apple-touch-icon\" href=\"$PREFIX/media/"
+  lacks "the head links the uploaded icon" 'favicon.svg'
+done
+req GET / >/dev/null
+ICON="$(grep -o '/media/[a-f0-9]*-32\.png' "$BODY" | head -1 || true)"
+status "the icon is served as PNG" 200 "$(req GET "$ICON")"
+header "the icon is served as PNG" 'Content-Type: image/png'
+[[ "$APACHE" == 0 ]] || header "the icon is served as PNG" 'immutable'
+status "the letter still answers beside an icon" 200 "$(req GET /favicon.svg)"
+req GET /admin/design >/dev/null
+has "the design form shows the uploaded icon" "class=\"preview\" src=\"$PREFIX/media/"
+has "the design form offers to remove the icon" 'name="removeIcon" value="1"'
+php -r '
+  $im = imagecreatetruecolor(300, 200);
+  imagealphablending($im, false);
+  imagesavealpha($im, true);
+  imagefilledrectangle($im, 0, 0, 299, 199, imagecolorallocatealpha($im, 0, 0, 0, 127));
+  imagefilledellipse($im, 150, 100, 120, 120, imagecolorallocatealpha($im, 200, 80, 40, 0));
+  imagepng($im, $argv[1]);
+' "$WORK/logo.png"
+status "a second icon upload answers" 303 "$(req POST /admin/design "${ICON_FORM[@]}" -F "icon=@$WORK/logo.png;type=image/png")"
+if [[ "$(pngs)" == 2 ]] && ! find "$DOCROOT/media" -name "${ICON##*/}" | grep -q .; then ok "a new icon deletes the old files"; else fail "a new icon deletes the old files (found $(pngs))"; fi
+# The centred square of the 300 by 200 source: its corner is clear, its middle is not.
+if php -r 'foreach (glob($argv[1] . "/*-32.png") as $f) { $im = imagecreatefrompng($f); exit(imagecolorat($im, 0, 0) >> 24 === 127 && imagecolorat($im, 16, 16) >> 24 === 0 ? 0 : 1); } exit(1);' "$DOCROOT/media"; then
+  ok "a transparent icon stays transparent"
+else
+  fail "a transparent icon stays transparent"
+fi
+status "a refused icon saves the other fields" 303 "$(req POST /admin/design -F "csrf=$TOKEN" -F 'theme=mono' -F "icon=@$WORK/shell.jpg;type=image/jpeg")"
+req GET /admin/design >/dev/null
+has "a refused icon saves the other fields" 'class="notice error" role="alert"'
+req GET / >/dev/null
+has "a refused icon saves the other fields" '/themes/mono.css'
+has "a refused icon keeps the stored one" "sizes=\"32x32\" href=\"$PREFIX/media/"
+status "a design save without a file keeps the icon" 303 "$(req POST /admin/design "${ICON_FORM[@]}")"
+if [[ "$(pngs)" == 2 ]]; then ok "a design save without a file keeps the icon"; else fail "a design save without a file keeps the icon (found $(pngs))"; fi
+status "the remove tick answers" 303 "$(req POST /admin/design "${ICON_FORM[@]}" -F 'removeIcon=1')"
+req GET / >/dev/null
+if [[ "$(pngs)" == 0 ]]; then ok "the remove tick brings the letter back"; else fail "the remove tick brings the letter back (found $(pngs) PNG files)"; fi
+has "the remove tick brings the letter back" "<link rel=\"icon\" type=\"image/svg+xml\" href=\"$PREFIX/favicon.svg?v="
+lacks "the remove tick brings the letter back" 'apple-touch-icon'
+# Real images in the places the whitelist leaves out: another type in media/, a PNG elsewhere, a PNG one folder deeper.
+mkdir -p "$DOCROOT/media/sub"
+for file in media/stray.gif themes/fixture/logo.png media/sub/icon.png assets/stray.png; do
+  cp "$WORK/logo.png" "$DOCROOT/$file"
+done
+chmod -R a+rX "$DOCROOT/media/stray.gif" "$DOCROOT/media/sub" "$DOCROOT/themes/fixture/logo.png" "$DOCROOT/assets/stray.png"
+for path in /media/stray.gif /assets/stray.png /themes/fixture/logo.png /media/sub/icon.png; do
+  status "only the icon's type joins the whitelist" 404 "$(req GET "$path")"
+done
+rm -rf "$DOCROOT/media/stray.gif" "$DOCROOT/media/sub"
 
 # ── Logout, throttle ──
 status "logout" 303 "$(req POST /admin/logout -d "csrf=$TOKEN")"

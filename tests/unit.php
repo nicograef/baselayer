@@ -101,6 +101,9 @@ $same('normalize drops an image with a path as id', $data['entries'][0]['image']
 $credited = static fn (array $image): ?array => Store::normalize(['site' => ['image' => $image + ['id' => str_repeat('a', 16), 'w' => 1, 'h' => 1, 'widths' => [1]]]])['site']['image'];
 $same('normalize cuts a credit to 120 characters', $credited(['credit' => str_repeat('ä', 121)])['credit'] ?? null, str_repeat('ä', 120));
 $same('normalize reads a missing credit as empty', $credited([])['credit'] ?? null, '');
+$icon = static fn (string $id): string => Store::normalize(['site' => ['icon' => $id]])['site']['icon'];
+$same('normalize keeps an icon id', $icon('0123456789abcdef'), '0123456789abcdef');
+$same('normalize drops an icon that is no id', $icon('../x'), '');
 $footer = static fn (string $text): string => Store::normalize(['site' => ['footer' => $text]])['site']['footer'];
 $same('normalize keeps a footer of several lines', $footer("© Ada\r\n\r\nSecond line"), "© Ada\n\nSecond line");
 $same('normalize cuts a footer to 600 characters', $footer(str_repeat('ä', 601)), str_repeat('ä', 600));

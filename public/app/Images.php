@@ -7,7 +7,7 @@ namespace Baselayer;
 defined('BASELAYER') || exit;
 
 /**
- * Turns an upload into WebP files in media/. The original is never stored:
+ * Turns an upload into WebP files in media/, and an icon into two PNG files. The original is never stored:
  * decoding and re-encoding drops metadata such as GPS and anything that is not pixels.
  *
  * @phpstan-import-type Image from Types
@@ -15,6 +15,7 @@ defined('BASELAYER') || exit;
 final class Images
 {
     public const WIDTHS = [480, 960, 1920];
+    public const ICON_SIZES = [32, 180];
     private const MAX_BYTES = 30 * 1024 * 1024;
     private const MAX_PIXELS = 50_000_000;
     private const QUALITY = 82;
@@ -41,6 +42,83 @@ final class Images
      * @return Image|string|null the stored image, an error key for t(), or null when no file was sent
      */
     public function store(mixed $file): array|string|null
+    {
+        $source = $this->read($file);
+        if (!$source instanceof \GdImage) {
+            return $source;
+        }
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $id = random_id();
+        $targets = array_values(array_filter(self::WIDTHS, static fn (int $w): bool => $w < $width));
+        if ($width <= max(self::WIDTHS)) {
+            $targets[] = $width;
+        }
+        foreach ($targets as $target) {
+            $scaled = $target === $width ? $source : imagescale($source, $target, -1, IMG_BICUBIC);
+            $path = $this->path($id, $target);
+            $ok = $scaled !== false && imagealphablending($scaled, false) && imagesavealpha($scaled, true)
+                && imagewebp($scaled, $path . '.tmp', self::QUALITY) && rename($path . '.tmp', $path);
+            if (!$ok) {
+                @unlink($path . '.tmp');
+                $this->delete(['id' => $id, 'widths' => $targets]);
+                return 'err_image_write';
+            }
+            chmod($path, 0644);
+        }
+        return ['id' => $id, 'w' => $width, 'h' => $height, 'widths' => $targets, 'alt' => '', 'credit' => ''];
+    }
+
+    /**
+     * The site's icon: the centred square of the upload as PNG, in the sizes of a browser tab and a home screen.
+     *
+     * @param mixed $file one entry of $_FILES
+     * @return array{id: string}|string|null the stored icon, an error key for t(), or null when no file was sent
+     */
+    public function storeIcon(mixed $file): array|string|null
+    {
+        $source = $this->read($file);
+        if (!$source instanceof \GdImage) {
+            return $source;
+        }
+        if (!function_exists('imagepng')) {
+            return 'err_image_gd';
+        }
+        $side = min(imagesx($source), imagesy($source));
+        $x = intdiv(imagesx($source) - $side, 2);
+        $y = intdiv(imagesy($source) - $side, 2);
+        $id = random_id();
+        foreach (self::ICON_SIZES as $size) {
+            $canvas = imagecreatetruecolor($size, $size);
+            $path = $this->iconPath($id, $size);
+            // Blending off: the copy writes the source's alpha instead of mixing it with the black canvas.
+            $ok = imagealphablending($canvas, false) && imagesavealpha($canvas, true)
+                && imagecopyresampled($canvas, $source, 0, 0, $x, $y, $size, $size, $side, $side)
+                && imagepng($canvas, $path . '.tmp', 9) && rename($path . '.tmp', $path);
+            if (!$ok) {
+                @unlink($path . '.tmp');
+                $this->deleteIcon($id);
+                return 'err_image_write';
+            }
+            chmod($path, 0644);
+        }
+        return ['id' => $id];
+    }
+
+    public function deleteIcon(string $id): void
+    {
+        foreach (self::ICON_SIZES as $size) {
+            @unlink($this->iconPath($id, $size));
+        }
+    }
+
+    /**
+     * Every check of an upload, up to the decoded and upright image; media/ exists afterwards.
+     *
+     * @param mixed $file one entry of $_FILES
+     * @return \GdImage|string|null the image, an error key for t(), or null when no file was sent
+     */
+    private function read(mixed $file): \GdImage|string|null
     {
         if (!is_array($file) || !is_int($file['error'] ?? null) || $file['error'] === UPLOAD_ERR_NO_FILE) {
             return null;
@@ -78,30 +156,10 @@ final class Images
         }
         $source = self::upright($source, $orientation);
         imagepalettetotruecolor($source);
-        $width = imagesx($source);
-        $height = imagesy($source);
-
         if (!is_dir($this->dir) && !@mkdir($this->dir, 0755, true) && !is_dir($this->dir)) {
             return 'err_image_write';
         }
-        $id = random_id();
-        $targets = array_values(array_filter(self::WIDTHS, static fn (int $w): bool => $w < $width));
-        if ($width <= max(self::WIDTHS)) {
-            $targets[] = $width;
-        }
-        foreach ($targets as $target) {
-            $scaled = $target === $width ? $source : imagescale($source, $target, -1, IMG_BICUBIC);
-            $path = $this->path($id, $target);
-            $ok = $scaled !== false && imagealphablending($scaled, false) && imagesavealpha($scaled, true)
-                && imagewebp($scaled, $path . '.tmp', self::QUALITY) && rename($path . '.tmp', $path);
-            if (!$ok) {
-                @unlink($path . '.tmp');
-                $this->delete(['id' => $id, 'widths' => $targets]);
-                return 'err_image_write';
-            }
-            chmod($path, 0644);
-        }
-        return ['id' => $id, 'w' => $width, 'h' => $height, 'widths' => $targets, 'alt' => '', 'credit' => ''];
+        return $source;
     }
 
     /** @param array{id: string, widths: list<int>, ...}|null $image */
@@ -115,6 +173,11 @@ final class Images
     private function path(string $id, int $width): string
     {
         return $this->dir . '/' . $id . '-' . $width . '.webp';
+    }
+
+    private function iconPath(string $id, int $size): string
+    {
+        return $this->dir . '/' . $id . '-' . $size . '.png';
     }
 
     /**

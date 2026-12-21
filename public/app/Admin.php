@@ -407,8 +407,15 @@ final class Admin
         if (in_array($theme, $this->app->themes(), true)) {
             $fields['theme'] = $theme;
         }
+        $old = $this->app->data['site']['icon'];
+        $upload = $this->app->images->storeIcon($_FILES['icon'] ?? null);
+        $fields['icon'] = is_array($upload) ? $upload['id'] : (isset($_POST['removeIcon']) ? '' : $old);
         $this->saveSite($fields);
-        $this->flash('ok_design', '', $this->app->url());
+        if ($old !== '' && $old !== $fields['icon']) {
+            $this->app->images->deleteIcon($old);
+        }
+        // A refused icon leaves the other fields saved.
+        is_string($upload) ? $this->flash($upload) : $this->flash('ok_design', '', $this->app->url());
         $this->redirect('design');
     }
 

@@ -131,6 +131,7 @@ final class Store
         $lang = field($site['lang'] ?? '', 5);
         $theme = field($site['theme'] ?? '', 40);
         $font = field($site['font'] ?? '', 40);
+        $icon = field($site['icon'] ?? '', 16);
         // Own colours come as a full palette or not at all: the quiet tones are mixed from all of them.
         $bg = hex_color(field($site['bg'] ?? '', 7));
         $fg = hex_color(field($site['fg'] ?? '', 7));
@@ -143,6 +144,7 @@ final class Store
                 'intro' => field($site['intro'] ?? '', 5000, true),
                 'image' => is_array($site['image'] ?? null) ? self::image($site['image']) : null,
                 'footer' => field($site['footer'] ?? '', 600, true),
+                'icon' => preg_match('/^[a-f0-9]{16}$/', $icon) === 1 ? $icon : '',
                 'lang' => isset(STRINGS[$lang]) ? $lang : 'de',
                 'theme' => preg_match('/^[\w-]+$/', $theme) === 1 ? $theme : 'paper',
                 'font' => isset(FONTS[$font]) ? $font : '',

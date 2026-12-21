@@ -29,7 +29,7 @@ Dot files such as `.htaccess` must be uploaded too; some FTP programs hide them.
 | --- | --- |
 | Add, edit, reorder or delete entries and pages | `/admin` |
 | Site name, tagline, intro, start page image, footer text, language | `/admin/start` |
-| Theme, font and colours | `/admin/design` |
+| Theme, font, colours and the icon of the browser tab | `/admin/design` |
 | Change the password, sign out | `/admin/account` |
 
 The text of an entry or page and the intro take plain text. A blank line starts a paragraph, `# ` at the start of a line a heading and `## ` a sub-heading.
@@ -92,9 +92,9 @@ A theme stylesheet references no theme image; a template prints its address with
 | --- | --- |
 | No third-party code | Nothing is installed, loaded from a CDN or fetched at runtime. |
 | Scripts | The CSP is `default-src 'none'` with own images, styles and fonts only. Public pages allow no script; a theme folder's `script.js` adds `script-src 'self'` there. The admin allows its one script, `assets/admin.js`, and `blob:` images for the upload preview. That script sends no request. |
-| Whitelisted files | `.htaccess` serves stylesheets, the shipped fonts, `media/*.webp`, theme images, the admin script and the theme script. Every other request reaches `index.php`; `app/` and `data/` answer 403. |
+| Whitelisted files | `.htaccess` serves stylesheets, the shipped fonts, `media/*.webp`, the icon's two `media/*.png`, theme images, the admin script and the theme script. Every other request reaches `index.php`; `app/` and `data/` answer 403. |
 | Guarded data | Data files in `data/` are `.php` files that exit on their first line, in a folder that denies access. |
-| Re-encoded uploads | An upload is decoded and written as new WebP files. The original and its metadata are dropped. |
+| Re-encoded uploads | An upload is decoded and written as new WebP files, an icon as two new PNG files. The original and its metadata are dropped. |
 | Password | Argon2id, or bcrypt where PHP lacks it. Five failed logins lock an address for 15 minutes. |
 | Session | Only under `/admin`. The cookie is `Secure`, `HttpOnly` and `SameSite=Strict`. |
 | Forms | Every change is a POST with a CSRF token. |
