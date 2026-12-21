@@ -411,8 +411,8 @@ Commit: `feat(text)!`. Its body holds this line.
 - [x] Smoke `footer text links its address` still passes on the stored one-line footer.
 - [x] Smoke `the footer field takes several lines`: the start form has `<textarea id="footer" name="footer" rows="3" maxlength="600"`.
 - [x] `grep -c 'intro and footer are rendered' AGENTS.md` prints 1.
-- [ ] `grep -c 'item-text h3' public/themes/paper.css public/themes/gallery.css public/themes/mono.css` prints 1 for each file.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] `grep -c 'item-text h3' public/themes/paper.css public/themes/gallery.css public/themes/mono.css` prints 1 for each file.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 6: Shared head, letter icon, font preload
 
