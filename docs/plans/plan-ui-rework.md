@@ -351,16 +351,16 @@ Docs:
 
 ### Acceptance criteria
 
-- [ ] Unit `normalize cuts a credit to 120 characters`, `normalize reads a missing credit as empty`, `normalize keeps a credit on one line`.
-- [ ] Smoke `an image without a credit prints no caption`: after `start page image saves`, `/` lacks `<figcaption`.
-- [ ] Smoke `a kept image takes a credit`: a start page save with `credit=Foto: <Ada> / Agentur` and no file answers 303.
-- [ ] Smoke `the credit shows escaped on the start page`: `/` has `<figcaption class="credit">Foto: &lt;Ada&gt; / Agentur</figcaption>`.
-- [ ] Smoke `the credit shows escaped on the entry page`: an entry saved with image, text and `credit=By <Grace>` shows `By &lt;Grace&gt;` in its figure.
-- [ ] Smoke `a refused edit keeps the typed credit`: the 422 has `value="Typed credit"`.
-- [ ] Smoke `the refused first image keeps its typed credit`, once, as the alt text does.
-- [ ] Smoke `the entry form has the credit field` and `the start form has the credit field`: each has `name="credit" maxlength="120"`.
-- [ ] `grep -c 'shows every field' AGENTS.md` and `grep -c 'Photo credit' docs/UBIQUITOUS_LANGUAGE.md` each print 1.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] Unit `normalize cuts a credit to 120 characters`, `normalize reads a missing credit as empty`, `normalize keeps a credit on one line`.
+- [x] Smoke `an image without a credit prints no caption`: after `start page image saves`, `/` lacks `<figcaption`.
+- [x] Smoke `a kept image takes a credit`: a start page save with `credit=Foto: <Ada> / Agentur` and no file answers 303.
+- [x] Smoke `the credit shows escaped on the start page`: `/` has `<figcaption class="credit">Foto: &lt;Ada&gt; / Agentur</figcaption>`.
+- [x] Smoke `the credit shows escaped on the entry page`: an entry saved with image, text and `credit=By <Grace>` shows `By &lt;Grace&gt;` in its figure.
+- [x] Smoke `a refused edit keeps the typed credit`: the 422 has `value="Typed credit"`.
+- [x] Smoke `the refused first image keeps its typed credit`, once, as the alt text does.
+- [x] Smoke `the entry form has the credit field` and `the start form has the credit field`: each has `name="credit" maxlength="120"`.
+- [x] `grep -c 'shows every field' AGENTS.md` and `grep -c 'Photo credit' docs/UBIQUITOUS_LANGUAGE.md` each print 1.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 5: Text format and multi-line footer
 
