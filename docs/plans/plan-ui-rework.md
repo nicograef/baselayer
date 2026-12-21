@@ -646,18 +646,18 @@ Commit: `feat(themes)!`. Its body holds these lines.
 
 ### Acceptance criteria
 
-- [ ] Unit `custom_css sets the three colours and the scheme`: `":root { --bg: #ffffff; --fg: #000000; --accent: #ff0000; color-scheme: light; }\n"`.
-- [ ] Unit `custom_css loads no font file`: with `inter` the result holds no `@font-face` and names `--text: Inter, system-ui, sans-serif;`.
-- [ ] Unit `base.css loads FILE-SUBSET` for the four files and `base.css has the range of SUBSET` for both, as for `admin.css`.
-- [ ] Unit `THEME declares its palette twice`: each shipped theme matches `/--bg:\s*#[0-9a-f]{6}/` twice and holds two ratio comments.
-- [ ] Unit `THEME leaves the tones to base.css`: no shipped theme holds `.fixed`, `--muted:`, `--line:` or `--card:`.
-- [ ] Unit `THEME hides nothing`: no shipped theme holds `display: none` or `visibility: hidden`.
-- [ ] Smoke `public styles stay within 9,000 bytes`: `base.css` plus the largest theme file.
-- [ ] Smoke `public styles hold no motion but the page fade`: `grep -cE 'transition:|animation|scroll-behavior'` is 0 for `base.css` and each theme.
-- [ ] Smoke `own colours switch the dark variant off`: `/` lacks `name="color-scheme"` and `class="fixed"`; the own stylesheet has `color-scheme: dark;` and no `--muted`.
-- [ ] Smoke `theme colours are back`: `/` has `<meta name="color-scheme" content="light dark">`.
-- [ ] Smoke `base.css loads the shipped font`: `/assets/base.css` has `url("fonts/inter-latin.woff2")`.
-- [ ] `grep -c 'not(.fixed)' AGENTS.md` prints 0 and `grep -c 'color-mix' AGENTS.md` prints 1.
+- [x] Unit `custom_css sets the three colours and the scheme`: `":root { --bg: #ffffff; --fg: #000000; --accent: #ff0000; color-scheme: light; }\n"`.
+- [x] Unit `custom_css loads no font file`: with `inter` the result holds no `@font-face` and names `--text: Inter, system-ui, sans-serif;`.
+- [x] Unit `base.css loads FILE-SUBSET` for the four files and `base.css has the range of SUBSET` for both, as for `admin.css`.
+- [x] Unit `THEME declares its palette twice`: each shipped theme matches `/--bg:\s*#[0-9a-f]{6}/` twice and holds two ratio comments.
+- [x] Unit `THEME leaves the tones to base.css`: no shipped theme holds `.fixed`, `--muted:`, `--line:` or `--card:`.
+- [x] Unit `THEME hides nothing`: no shipped theme holds `display: none` or `visibility: hidden`.
+- [x] Smoke `public styles stay within 9,000 bytes`: `base.css` plus the largest theme file.
+- [x] Smoke `public styles hold no motion but the page fade`: `grep -cE 'transition:|animation|scroll-behavior'` is 0 for `base.css` and each theme.
+- [x] Smoke `own colours switch the dark variant off`: `/` lacks `name="color-scheme"` and `class="fixed"`; the own stylesheet has `color-scheme: dark;` and no `--muted`.
+- [x] Smoke `theme colours are back`: `/` has `<meta name="color-scheme" content="light dark">`.
+- [x] Smoke `base.css loads the shipped font`: `/assets/base.css` has `url("fonts/inter-latin.woff2")`.
+- [x] `grep -c 'not(.fixed)' AGENTS.md` prints 0 and `grep -c 'color-mix' AGENTS.md` prints 1.
 - [ ] `grep -cE 'no motion but the page cross-fade|within 9,000 bytes' AGENTS.md` prints 2.
 - [ ] `make check HANDBOOK=/home/user/handbook` passes.
 
