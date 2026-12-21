@@ -282,18 +282,18 @@ Commit: `feat(templates)!`. Its body holds this line.
 
 ### Acceptance criteria
 
-- [ ] Smoke `link-only card links through its title`: `/` has `<h2><a href="https://example.org/linked">Linked Story</a></h2>` and lacks `<a class="entry-card"`.
-- [ ] Smoke `a link-only card prints its host`: `<p class="entry-link">example.org <span aria-hidden="true">→</span></p>`.
-- [ ] Smoke `a link-only card prints its label`: `Dropped` is saved with `label=Read <it>`; `/` has `Read &lt;it&gt; <span aria-hidden="true">→</span>`.
-- [ ] Smoke `a card with a page prints no link line`: `/` holds `class="entry-link"` once per link-only entry.
-- [ ] Smoke `an image without a description is silent`: after `entry with image saves`, `/` has `alt=""` and lacks `alt="First Work"`.
-- [ ] Smoke `one lead image on the start page`, with and without a start image: `fetchpriority="high"` occurs once.
-- [ ] Smoke `one lead image on an entry page`: `/first-work` has `<figure class="item-image"><img` and one `fetchpriority="high"`.
-- [ ] Smoke `every other image is lazy`: on a start page with images, `<img` occurs once more than `loading="lazy"`.
-- [ ] Smoke `the entry preview has a link line`: the entry form has `class="card-link" data-link`, and `admin.js` holds `data-link`.
-- [ ] `grep -rc 'fallbackAlt' public/app | grep -vc ':0$'` prints 0.
-- [ ] `grep -c 'never a title' AGENTS.md` and `grep -c 'Lead image' docs/UBIQUITOUS_LANGUAGE.md` each print 1.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] Smoke `link-only card links through its title`: `/` has `<h2><a href="https://example.org/linked">Linked Story</a></h2>` and lacks `<a class="entry-card"`.
+- [x] Smoke `a link-only card prints its host`: `<p class="entry-link">example.org <span aria-hidden="true">→</span></p>`.
+- [x] Smoke `a link-only card prints its label`: `Dropped` is saved with `label=Read <it>`; `/` has `Read &lt;it&gt; <span aria-hidden="true">→</span>`.
+- [x] Smoke `a card with a page prints no link line`: `/` holds `class="entry-link"` once per link-only entry.
+- [x] Smoke `an image without a description is silent`: after `entry with image saves`, `/` has `alt=""` and lacks `alt="First Work"`.
+- [x] Smoke `one lead image on the start page`, with and without a start image: `fetchpriority="high"` occurs once.
+- [x] Smoke `one lead image on an entry page`: `/first-work` has `<figure class="item-image"><img` and one `fetchpriority="high"`.
+- [x] Smoke `every other image is lazy`: on a start page with images, `<img` occurs once more than `loading="lazy"`.
+- [x] Smoke `the entry preview has a link line`: the entry form has `class="card-link" data-link`, and `admin.js` holds `data-link`.
+- [x] `grep -rc 'fallbackAlt' public/app | grep -vc ':0$'` prints 0.
+- [x] `grep -c 'never a title' AGENTS.md` and `grep -c 'Lead image' docs/UBIQUITOUS_LANGUAGE.md` each print 1.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 4: Photo credit
 
