@@ -310,6 +310,7 @@ req GET /admin/design >/dev/null
 has "the paper card draws a feed" '<rect x="30" y="8" width="60" height="34"'
 status "the theme is gallery again" 303 "$(req POST /admin/design "${DESIGN[@]}")"
 req GET /admin/design >/dev/null
+has "the gallery card draws a grid" '<rect x="80" y="40" width="30" height="22"'
 has "colour fields start from the theme's background" 'value="#ffffff"'
 has "colour fields start from the theme's text colour" 'value="#111111"'
 has "the design form has theme colours chosen" 'value="theme" checked'

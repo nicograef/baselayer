@@ -21,6 +21,10 @@ $entries = array_slice($app->data['entries'], 0, 2);
 // A theme's layout as rows of x, y, width, height and opacity, drawn in its text colour on its background.
 $drawings = [
     'paper' => [[30, 8, 60, 34, '.25'], [30, 48, 44, 5, '1'], [30, 58, 60, 3, '.35']],
+    'gallery' => [
+        [10, 10, 30, 22, '.25'], [45, 10, 30, 22, '.25'], [80, 10, 30, 22, '.25'],
+        [10, 40, 30, 22, '.25'], [45, 40, 30, 22, '.25'], [80, 40, 30, 22, '.25'],
+    ],
 ];
 ?>
 <h1><?= e($app->t('nav_design')) ?></h1>
