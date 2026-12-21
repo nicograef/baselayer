@@ -56,8 +56,8 @@ An entry that opens a link has no page. Its card shows the link text, else the n
 ## Themes
 
 A theme is a stylesheet in `themes/`, and optionally a theme folder of the same name with its own templates.
-Three themes ship: `paper` (a feed in Source Serif 4), `gallery` (image grid) and `mono` (bold cards).
-Each is a stylesheet only, styles the same HTML and follows the visitor's light or dark setting.
+Three themes ship. `paper` is a feed in Source Serif 4, and `gallery` an image grid in the device font.
+`mono` is an index of titles in Inter. Each is a stylesheet only, styles the same HTML and follows the visitor's light or dark setting.
 
 The Design page can replace a theme's text font and its colours for background, text and accent.
 The fonts are those of the device, or Inter and Source Serif 4, which ship with Baselayer.

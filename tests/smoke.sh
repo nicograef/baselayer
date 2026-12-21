@@ -311,6 +311,16 @@ has "the paper card draws a feed" '<rect x="30" y="8" width="60" height="34"'
 status "the theme is gallery again" 303 "$(req POST /admin/design "${DESIGN[@]}")"
 req GET /admin/design >/dev/null
 has "the gallery card draws a grid" '<rect x="80" y="40" width="30" height="22"'
+status "mono is picked without a font" 303 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=mono')"
+req GET / >/dev/null
+count "mono preloads its font" 'rel="preload"' 1
+has "mono preloads its font" "<link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin href=\"$PREFIX/assets/fonts/inter-latin.woff2\">"
+req GET /admin/design >/dev/null
+has "the mono card draws a list" '<rect x="10" y="20" width="100" height="1"'
+req GET /admin/start >/dev/null
+has "the start form explains the statement" 'The first paragraph is shown large'
+status "the theme is gallery again" 303 "$(req POST /admin/design "${DESIGN[@]}")"
+req GET /admin/design >/dev/null
 has "colour fields start from the theme's background" 'value="#ffffff"'
 has "colour fields start from the theme's text colour" 'value="#111111"'
 has "the design form has theme colours chosen" 'value="theme" checked'

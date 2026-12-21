@@ -32,7 +32,7 @@ $site = $app->data['site'];
   <div class="field">
     <label for="intro"><?= e($app->t('s_intro')) ?></label>
     <textarea id="intro" name="intro" rows="5" maxlength="5000" aria-describedby="intro-help"><?= e($site['intro']) ?></textarea>
-    <p class="help" id="intro-help"><?= e($app->t('f_text_help')) ?></p>
+    <p class="help" id="intro-help"><?= e($app->t('s_intro_help') . ' ' . $app->t('f_text_help')) ?></p>
   </div>
 
   <fieldset class="panel">
