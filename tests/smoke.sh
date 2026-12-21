@@ -107,6 +107,16 @@ if grep -Eqw "fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|import|inner
 else
   ok "the admin script starts no request and writes no HTML"
 fi
+shrinks=1
+for part in 'createImageBitmap' "imageOrientation: 'from-image'" '2560' '0.9' 'DataTransfer'; do
+  grep -qF "$part" "$ROOT/public/assets/admin.js" || shrinks=0
+done
+if [[ "$shrinks" == 1 ]]; then ok "the admin script shrinks a large JPEG"; else fail "the admin script shrinks a large JPEG"; fi
+if grep -qE "'submit'|\.disabled" "$ROOT/public/assets/admin.js"; then
+  fail "the admin script never blocks a save"
+else
+  ok "the admin script never blocks a save"
+fi
 if [[ "$(grep -c 'customElements.define' "$ROOT/public/assets/admin.js")" == 4 ]]; then
   ok "the admin script defines four elements"
 else

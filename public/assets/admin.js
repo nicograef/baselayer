@@ -66,7 +66,28 @@ class ImagePreview extends HTMLElement {
       }
       img.hidden = chosen === '' && stored === '';
       if (!img.hidden) img.src = chosen || stored;
+      if (file) this.shrink(input, file);
     });
+  }
+
+  // A phone photo over the host's upload limit is redrawn smaller. Save never waits for it:
+  // until the redrawn file is in the input, the form sends the original.
+  shrink(input, file) {
+    if (file.type !== 'image/jpeg' || file.size <= 2 * 1024 * 1024) return;
+    createImageBitmap(file, { imageOrientation: 'from-image' }).then((bitmap) => {
+      const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob || blob.size >= file.size || input.files[0] !== file) return;
+        const data = new DataTransfer();
+        data.items.add(new File([blob], file.name, { type: 'image/jpeg', lastModified: file.lastModified }));
+        input.files = data.files;
+      }, 'image/jpeg', 0.9);
+      bitmap.close();
+    }).catch(() => {});
   }
 }
 
