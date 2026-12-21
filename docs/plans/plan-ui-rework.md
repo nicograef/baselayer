@@ -560,22 +560,22 @@ Docs:
 
 ### Acceptance criteria
 
-- [ ] Unit `normalize keeps an icon id` and `normalize drops an icon that is no id`, with `'../x'`.
-- [ ] Smoke `an icon upload stores two PNG files`: `media/` holds one `*-32.png` and one `*-180.png`, the second 180 by 180 pixels.
-- [ ] Smoke `the head links the uploaded icon`: `/` and `/admin` have `sizes="32x32" href="$PREFIX/media/` and `rel="apple-touch-icon"`, and lack `favicon.svg`.
-- [ ] Smoke `the icon is served as PNG`: the 32 px address is 200 with `image/png`; under Apache it is `immutable`.
-- [ ] Smoke `a transparent icon stays transparent`: the corner pixel of the stored 32 px file has alpha 127.
-- [ ] Smoke `a new icon deletes the old files`: after a second upload `media/` holds two PNG files.
-- [ ] Smoke `a refused icon saves the other fields`: a PHP file as icon answers 303, flashes an alert, and the posted theme is linked.
-- [ ] Smoke `the remove tick brings the letter back`: `media/` holds no PNG and `/` links `favicon.svg`.
-- [ ] Smoke `only the icon's type joins the whitelist`: `/media/stray.gif`, `/assets/stray.png`, `/themes/fixture/logo.png` and `/media/sub/icon.png` are 404.
-- [ ] Smoke `media holds only WebP files` still passes where it runs, before the first icon upload.
-- [ ] Smoke `the design form shows the icon in effect`: `/admin/design` has `class="preview" src="$PREFIX/favicon.svg?v=` before an upload.
-- [ ] `grep -c 'storeIcon' AGENTS.md` and `grep -c '| Icon |' docs/UBIQUITOUS_LANGUAGE.md` each print 1.
-- [ ] `grep -c "the icon's two PNG files" docs/UBIQUITOUS_LANGUAGE.md` prints 1.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
-- [ ] The branch is pushed. `gh workflow run ci.yml --ref "$(git branch --show-current)"` starts CI.
-- [ ] Once that run ends, `gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)" --json conclusion --jq 'any(.[]; .conclusion == "success")'` prints `true`.
+- [x] Unit `normalize keeps an icon id` and `normalize drops an icon that is no id`, with `'../x'`.
+- [x] Smoke `an icon upload stores two PNG files`: `media/` holds one `*-32.png` and one `*-180.png`, the second 180 by 180 pixels.
+- [x] Smoke `the head links the uploaded icon`: `/` and `/admin` have `sizes="32x32" href="$PREFIX/media/` and `rel="apple-touch-icon"`, and lack `favicon.svg`.
+- [x] Smoke `the icon is served as PNG`: the 32 px address is 200 with `image/png`; under Apache it is `immutable`.
+- [x] Smoke `a transparent icon stays transparent`: the corner pixel of the stored 32 px file has alpha 127.
+- [x] Smoke `a new icon deletes the old files`: after a second upload `media/` holds two PNG files.
+- [x] Smoke `a refused icon saves the other fields`: a PHP file as icon answers 303, flashes an alert, and the posted theme is linked.
+- [x] Smoke `the remove tick brings the letter back`: `media/` holds no PNG and `/` links `favicon.svg`.
+- [x] Smoke `only the icon's type joins the whitelist`: `/media/stray.gif`, `/assets/stray.png`, `/themes/fixture/logo.png` and `/media/sub/icon.png` are 404.
+- [x] Smoke `media holds only WebP files` still passes where it runs, before the first icon upload.
+- [x] Smoke `the design form shows the icon in effect`: `/admin/design` has `class="preview" src="$PREFIX/favicon.svg?v=` before an upload.
+- [x] `grep -c 'storeIcon' AGENTS.md` and `grep -c '| Icon |' docs/UBIQUITOUS_LANGUAGE.md` each print 1.
+- [x] `grep -c "the icon's two PNG files" docs/UBIQUITOUS_LANGUAGE.md` prints 1.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] The branch is pushed. `gh workflow run ci.yml --ref "$(git branch --show-current)"` starts CI.
+- [x] Once that run ends, `gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)" --json conclusion --jq 'any(.[]; .conclusion == "success")'` prints `true`.
 
 ## Phase 8: base.css foundation and three-colour palette
 
