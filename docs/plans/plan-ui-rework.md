@@ -900,18 +900,23 @@ W is 375 or 1440. H is 9000 for the start page and 5000 for the imprint, so the 
 
 ### Acceptance criteria
 
-- [ ] `git ls-remote origin main` in Baselayer prints the commit that holds phases 1 to 11.
-- [ ] `gh run list --workflow ci.yml --commit "$(git rev-parse origin/main)" --json conclusion --jq 'any(.[]; .conclusion == "success")'`, run in Baselayer, prints `true`.
-- [ ] `grep -c "BASELAYER_REF := $(git rev-parse origin/main)" /home/user/joshuakocher/Makefile`, run in Baselayer, prints 1.
-- [ ] `make -C /home/user/joshuakocher baselayer check` passes with no `BASELAYER` in the environment.
-- [ ] `$SHOTS` holds `start-375.png`, `start-1440.png`, `impressum-375.png`, `impressum-1440.png` and `icon.svg`.
-- [ ] `php -r 'echo getimagesize($argv[1])[0];'` prints 375 for `start-375.png` and 1440 for `start-1440.png`. `grep -c '>J</text>' icon.svg` prints 1.
-- [ ] `curl -s https://joshuakocher.de/impressum | grep -c 'Sophia Aigner'` prints 1 or more. At 0 the owner adds the line to the imprint first.
-- [ ] The owner's go covers the pilot shots, the theme shots and the hand-check table. It is on record before any push to the pilot's `main`.
-- [ ] With that go: `git -C /home/user/joshuakocher ls-remote origin main` prints the pilot commit.
-- [ ] Run in `/home/user/joshuakocher`, `gh run list --workflow deploy.yml --commit "$(git rev-parse origin/main)" --json conclusion --jq '.[0].conclusion'` prints `success`.
-- [ ] `curl -s -o /dev/null -w '%{http_code}' https://joshuakocher.de/` and the same for `/impressum` and `/admin` each print 200.
-- [ ] The same command prints 301 for `/kontakt` and 410 for `/casino`.
+State on 2026-12-21: Baselayer `6fa6878` is pinned and live; `main` has moved on by plan ticks only, so the pin criterion held at the release.
+Open: the portrait credit is not typed at the live `/admin/start`, and the tag `v0.1.0` on `6fa6878` is not pushed.
+The cloud session could not push a tag; the owner runs `git tag v0.1.0 6fa6878b001d1ae89d2365d282434f947026e97f && git push origin v0.1.0`.
+The owner decided to tag without waiting for the credit. The hand checks of the table above are still the owner's.
+
+- [x] `git ls-remote origin main` in Baselayer prints the commit that holds phases 1 to 11.
+- [x] `gh run list --workflow ci.yml --commit "$(git rev-parse origin/main)" --json conclusion --jq 'any(.[]; .conclusion == "success")'`, run in Baselayer, prints `true`.
+- [x] `grep -c "BASELAYER_REF := $(git rev-parse origin/main)" /home/user/joshuakocher/Makefile`, run in Baselayer, prints 1.
+- [x] `make -C /home/user/joshuakocher baselayer check` passes with no `BASELAYER` in the environment.
+- [x] `$SHOTS` holds `start-375.png`, `start-1440.png`, `impressum-375.png`, `impressum-1440.png` and `icon.svg`.
+- [x] `php -r 'echo getimagesize($argv[1])[0];'` prints 375 for `start-375.png` and 1440 for `start-1440.png`. `grep -c '>J</text>' icon.svg` prints 1.
+- [x] `curl -s https://joshuakocher.de/impressum | grep -c 'Sophia Aigner'` prints 1 or more. At 0 the owner adds the line to the imprint first.
+- [x] The owner's go covers the pilot shots, the theme shots and the hand-check table. It is on record before any push to the pilot's `main`.
+- [x] With that go: `git -C /home/user/joshuakocher ls-remote origin main` prints the pilot commit.
+- [x] Run in `/home/user/joshuakocher`, `gh run list --workflow deploy.yml --commit "$(git rev-parse origin/main)" --json conclusion --jq '.[0].conclusion'` prints `success`.
+- [x] `curl -s -o /dev/null -w '%{http_code}' https://joshuakocher.de/` and the same for `/impressum` and `/admin` each print 200.
+- [x] The same command prints 301 for `/kontakt` and 410 for `/casino`.
 - [ ] The owner has typed the portrait credit at the live `/admin/start`: `curl -s https://joshuakocher.de/ | grep -c 'class="credit"'` prints 1.
 - [ ] With the owner's go on the tag: `git ls-remote --tags origin v0.1.0` in Baselayer prints the pinned commit. The tag is lightweight.
 
