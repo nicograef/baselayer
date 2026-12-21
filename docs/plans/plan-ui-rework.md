@@ -862,13 +862,13 @@ The portrait overlay keeps its `.credit` rule. No seeded story has a credit.
 
 ### Acceptance criteria
 
-- [ ] `make -C /home/user/joshuakocher check BASELAYER="$PWD"` exits 0, run in the Baselayer checkout of phase 11. Its output holds "every address, image and link of the seeded site answers".
-- [ ] `grep -c 'credit={HOME_IMAGE\[2\]}' /home/user/joshuakocher/build.py` prints 1.
-- [ ] `grep -c "'base' => false" /home/user/joshuakocher/theme/joshua/layout.php` prints 1, and `grep -c '<meta' /home/user/joshuakocher/theme/joshua/layout.php` prints 0.
-- [ ] `grep -rl 'Sophia Aigner' /home/user/joshuakocher/theme` prints nothing; `grep -c 'Foto: Sophia Aigner' /home/user/joshuakocher/build.py` prints 1.
-- [ ] `grep -cE '\.imp (h3|ul) ' /home/user/joshuakocher/theme/joshua.css` prints 2.
-- [ ] `grep -c "'base' => false" /home/user/joshuakocher/AGENTS.md` prints 1.
-- [ ] `git -C /home/user/joshuakocher diff --stat origin/main -- Makefile` prints nothing: the pin is untouched.
+- [x] `make -C /home/user/joshuakocher check BASELAYER="$PWD"` exits 0, run in the Baselayer checkout of phase 11. Its output holds "every address, image and link of the seeded site answers".
+- [x] `grep -c 'credit={HOME_IMAGE\[2\]}' /home/user/joshuakocher/build.py` prints 1.
+- [x] `grep -c "'base' => false" /home/user/joshuakocher/theme/joshua/layout.php` prints 1, and `grep -c '<meta' /home/user/joshuakocher/theme/joshua/layout.php` prints 0.
+- [x] `grep -rl 'Sophia Aigner' /home/user/joshuakocher/theme` prints nothing; `grep -c 'Foto: Sophia Aigner' /home/user/joshuakocher/build.py` prints 1.
+- [x] `grep -cE '\.imp (h3|ul) ' /home/user/joshuakocher/theme/joshua.css` prints 2.
+- [x] `grep -c "'base' => false" /home/user/joshuakocher/AGENTS.md` prints 1.
+- [x] `git -C /home/user/joshuakocher diff --stat origin/main -- Makefile` prints nothing: the pin is untouched.
 
 ## Phase 13: Release
 
