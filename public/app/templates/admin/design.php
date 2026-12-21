@@ -41,7 +41,7 @@ $drawings = [
             <svg class="swatch" viewBox="0 0 120 72" aria-hidden="true"><rect width="120" height="72" fill="<?= e($t['bg']) ?>"/><?php
     if (isset($drawings[$theme])) :
         foreach ($drawings[$theme] as [$x, $y, $w, $h, $opacity]) :
-            ?><rect x="<?= $x ?>" y="<?= $y ?>" width="<?= $w ?>" height="<?= $h ?>" fill="<?= e($t['fg']) ?>" opacity="<?= $opacity ?>"/><?php
+            ?><rect x="<?= e((string) $x) ?>" y="<?= e((string) $y) ?>" width="<?= e((string) $w) ?>" height="<?= e((string) $h) ?>" fill="<?= e($t['fg']) ?>" opacity="<?= e($opacity) ?>"/><?php
         endforeach;
     else :
         ?><rect x="12" y="12" width="44" height="7" fill="<?= e($t['fg']) ?>"/><rect x="12" y="27" width="96" height="4" fill="<?= e($t['fg']) ?>" opacity=".35"/><rect x="12" y="35" width="70" height="4" fill="<?= e($t['fg']) ?>" opacity=".35"/><rect x="12" y="51" width="34" height="9" fill="<?= e($t['accent']) ?>"/><?php

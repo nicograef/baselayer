@@ -706,17 +706,17 @@ Commit: `feat(themes)!`. Its body holds these lines.
 
 ### Acceptance criteria
 
-- [ ] Smoke `paper preloads its font`: with `paper` and no chosen font, `/` has one `rel="preload"` naming `source-serif-4-latin.woff2`.
-- [ ] Smoke `a chosen device font wins over the theme's`: with `paper` and `font=sans`, `/` lacks `rel="preload"`.
-- [ ] Smoke `gallery preloads nothing`: with `gallery` and no chosen font, `/` lacks `rel="preload"`.
-- [ ] Smoke `the paper card draws a feed`: `/admin/design` has `<rect x="30" y="8" width="60" height="34"`.
-- [ ] Smoke `a theme without a drawing keeps the swatch`: with the fixture theme installed, `/admin/design` has `<rect x="12" y="51" width="34" height="9"`.
-- [ ] `grep -c -- '--page: 40rem' public/themes/paper.css` prints 1.
-- [ ] Unit and smoke checks of phase 8 on palette, tones, hidden fields, motion and bytes pass for `paper.css`.
-- [ ] `ls $SHOTS/paper-home-375.png $SHOTS/paper-home-1440.png $SHOTS/paper-item-375.png $SHOTS/paper-item-1440.png $SHOTS/paper-page-1440.png` lists five files.
-- [ ] They show `/`, `/sommer-sonne-sorgen` and `/impressum` of the `paper` demo site. `php -r 'echo getimagesize($argv[1])[0];' $SHOTS/paper-home-375.png` prints 375.
-- [ ] No shot shows overlapping text or content cut off at the right edge.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] Smoke `paper preloads its font`: with `paper` and no chosen font, `/` has one `rel="preload"` naming `source-serif-4-latin.woff2`.
+- [x] Smoke `a chosen device font wins over the theme's`: with `paper` and `font=sans`, `/` lacks `rel="preload"`.
+- [x] Smoke `gallery preloads nothing`: with `gallery` and no chosen font, `/` lacks `rel="preload"`.
+- [x] Smoke `the paper card draws a feed`: `/admin/design` has `<rect x="30" y="8" width="60" height="34"`.
+- [x] Smoke `a theme without a drawing keeps the swatch`: with the fixture theme installed, `/admin/design` has `<rect x="12" y="51" width="34" height="9"`.
+- [x] `grep -c -- '--page: 40rem' public/themes/paper.css` prints 1.
+- [x] Unit and smoke checks of phase 8 on palette, tones, hidden fields, motion and bytes pass for `paper.css`.
+- [x] `ls $SHOTS/paper-home-375.png $SHOTS/paper-home-1440.png $SHOTS/paper-item-375.png $SHOTS/paper-item-1440.png $SHOTS/paper-page-1440.png` lists five files.
+- [x] They show `/`, `/sommer-sonne-sorgen` and `/impressum` of the `paper` demo site. `php -r 'echo getimagesize($argv[1])[0];' $SHOTS/paper-home-375.png` prints 375.
+- [x] No shot shows overlapping text or content cut off at the right edge.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 10: gallery redrawn
 
