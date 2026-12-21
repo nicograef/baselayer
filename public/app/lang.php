@@ -54,7 +54,7 @@ const STRINGS = [
 
         'f_title' => 'Titel',
         'f_info' => 'Infozeile',
-        'f_info_help' => 'Steht über dem Titel. Zum Beispiel „GEO · Juni 2025“ oder „Öl auf Leinwand, 2024“.',
+        'f_info_help' => 'Steht beim Titel. Zum Beispiel „GEO · Juni 2025“ oder „Öl auf Leinwand, 2024“.',
         'f_summary' => 'Kurztext',
         'f_summary_help' => 'Ein, zwei Sätze. Steht in der Übersicht unter dem Titel.',
         'click' => 'Was passiert beim Klick auf den Eintrag?',
@@ -210,7 +210,7 @@ const STRINGS = [
 
         'f_title' => 'Title',
         'f_info' => 'Info line',
-        'f_info_help' => 'Shown above the title. For example “GEO · June 2025” or “Oil on canvas, 2024”.',
+        'f_info_help' => 'Shown with the title. For example “GEO · June 2025” or “Oil on canvas, 2024”.',
         'f_summary' => 'Summary',
         'f_summary_help' => 'One or two sentences. Shown below the title in the overview.',
         'click' => 'What happens on a click on the entry?',

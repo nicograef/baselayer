@@ -339,7 +339,8 @@ final class App
     {
         $site = $this->data['site'];
         $colors = $site['bg'] !== '' ? $site : $this->themeColors();
-        $letter = preg_match('/^\X/u', $site['title'], $m) === 1 ? $m[0] : 'P';
+        // The first sign of the title that draws something: a letter, a digit or a pictograph, with what belongs to it.
+        $letter = preg_match('/^(?:(?![\p{L}\p{N}\p{So}])\X)*+(\X)/u', $site['title'], $m) === 1 ? $m[1] : 'P';
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="' . e($colors['fg']) . '"/>'
             . '<text x="16" y="23" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="' . e($colors['bg']) . '">'
             . e($letter) . '</text></svg>';

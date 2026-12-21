@@ -232,6 +232,13 @@ has "the icon shows the title's first letter" '>A</text>'
 header "the linked icon is kept for long" 'Cache-Control: public, max-age=31536000, immutable'
 status "another version of the icon answers" 200 "$(req GET '/favicon.svg?v=00000000')"
 header "another version of the icon is not kept" 'Cache-Control: no-cache'
+status "a title that starts with invisible signs saves" 303 "$(req POST /admin/start -d "csrf=$TOKEN" --data-urlencode $'title=\xef\xbf\xbf\xe2\x80\xae\xe2\x80\x8b\xc2\xbfqu\xc3\xa9?' -d 'lang=en')"
+req GET /favicon.svg >/dev/null
+has "the icon skips what draws nothing" '>q</text>'
+status "a title without a letter saves" 303 "$(req POST /admin/start -d "csrf=$TOKEN" --data-urlencode $'title=\xef\xbf\xbf \xe2\x80\x8b...' -d 'lang=en')"
+req GET /favicon.svg >/dev/null
+has "a title without a letter falls back to P" '>P</text>'
+status "the title is restored" 303 "$(req POST /admin/start -d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode $'intro=Hello & welcome.\n\nSecond paragraph.' -d 'lang=en')"
 if grep -qiF 'immutable' "$HEAD"; then fail "another version of the icon is never immutable"; else ok "another version of the icon is never immutable"; fi
 status "the old settings form answers with a redirect" 303 "$(req POST /admin/settings -d "csrf=$TOKEN" -d 'title=Changed' -d 'theme=mono')"
 req GET / >/dev/null
@@ -422,9 +429,9 @@ req GET /credited-work >/dev/null
 has "the credit shows escaped on the entry page" '<figcaption class="credit">By &lt;Grace&gt;</figcaption></figure>'
 has "a text renders a sub-heading and a list" '<h3>Sub</h3>'
 has "a text renders a sub-heading and a list" '<li>one</li>'
-req GET /admin >/dev/null
-CREDITED="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
-status "the credited entry is deleted" 303 "$(req POST /admin/delete -d "csrf=$TOKEN" -d "id=$CREDITED" -d kind=entries)"
+req GET / >/dev/null
+if grep -Eq '<figure class="entry-image"><img [^>]*><figcaption class="credit">By &lt;Grace&gt;</figcaption></figure>' "$BODY"; then ok "the credit shows on the entry's card"; else fail "the credit shows on the entry's card"; fi
+count "a card's credit adds one caption" '<figcaption' 2
 # With an entry image, a page and the start page image in place.
 for path in /admin /admin/entries/new /admin/pages/new "/admin/edit/$ID" /admin/start /admin/design /admin/account; do
   status "$path opens" 200 "$(req GET "$path")"
@@ -448,6 +455,12 @@ req GET / >/dev/null
 lacks "start page shows no image" 'intro-image'
 AFTER="$(find "$DOCROOT/media" -name '*.webp' | wc -l | tr -d ' ')"
 if [[ "$((BEFORE - AFTER))" == 3 ]]; then ok "its three files are gone"; else fail "its three files are gone ($BEFORE before, $AFTER after)"; fi
+count "two entry images without a start image" '<figure class="entry-image">' 2
+count "the first of two entry images is the lead image" 'fetchpriority="high"' 1
+count "the second entry image is lazy" 'loading="lazy"' 1
+req GET /admin >/dev/null
+CREDITED="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
+status "the credited entry is deleted" 303 "$(req POST /admin/delete -d "csrf=$TOKEN" -d "id=$CREDITED" -d kind=entries)"
 status "a refused first start page image answers" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'alt=Typed start alt' -F 'credit=Typed start credit' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
 req GET /admin/start >/dev/null
 has "the refused first image keeps its typed alt text" 'value="Typed start alt"'
@@ -539,6 +552,9 @@ if grep -qF 'class="card-link" data-link' "$BODY" && grep -qF 'data-link' "$DOCR
 status "a page choice saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F click=page -F 'title=Kept' -F 'text=Shown body' -F 'link=example.org/k')"
 status "a page choice has a page" 200 "$(req GET /kept)"
 has "a page choice keeps the text" 'Shown body'
+req GET / >/dev/null
+has "a card with a page and a link opens the page" "<h2><a href=\"$PREFIX/kept\">Kept</a></h2>"
+count "a card with a page and a link prints no link line" 'class="entry-link"' 2
 req GET /admin/entries/new >/dev/null
 has "a new entry starts as a page again" 'value="page" checked'
 status "a page ignores the link choice" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F click=link -F 'title=About' -F 'text=About body')"

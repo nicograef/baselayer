@@ -95,6 +95,8 @@ class ImagePreview extends HTMLElement {
 function linkHost(link) {
   const direct = /^(mailto|tel):(.*)$/i.exec(link);
   if (direct) return direct[2];
+  // As safe_url() reads it: without a scheme, an @ and no slash make an e-mail address.
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(link) && link.includes('@') && !link.includes('/')) return link;
   try {
     return new URL(/^[a-z][a-z0-9+.-]*:/i.test(link) ? link : 'https://' + link).hostname.replace(/^www\./, '') || link;
   } catch {
