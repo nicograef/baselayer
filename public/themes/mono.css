@@ -40,6 +40,7 @@ body { background: var(--bg); color: var(--fg); font: 1.05rem/1.6 var(--text); }
 .item-image img { width: 100%; border: 2px solid var(--fg); }
 .item-text { margin-top: 2rem; max-width: 40rem; }
 .item-text h2 { margin-top: 2em; font-size: 1.3rem; letter-spacing: -.01em; }
+.item-text h3 { margin-top: 1.5em; font-size: 1.1rem; }
 .item-link { margin-top: 2rem; font: 600 .9rem/1.4 var(--mono); }
 .item-link a { display: inline-block; padding: .8rem 1.3rem; background: var(--fg); color: var(--bg); text-decoration: none; }
 .item-link a::after { content: " →"; }

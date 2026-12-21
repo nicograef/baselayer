@@ -81,7 +81,7 @@ $script = $app->themeScript();
 <?php if ($footerPages !== [] || $site['footer'] !== '') : ?>
 <footer class="site-footer">
 <?php if ($site['footer'] !== '') : ?>
-  <p><?= inline($site['footer']) ?></p>
+  <div class="site-footer-text"><?= render_text($site['footer']) ?></div>
 <?php endif; ?>
 <?php if ($footerPages !== []) : ?>
   <nav aria-label="<?= e($app->t('in_footer')) ?>">

@@ -61,7 +61,7 @@ $site = $app->data['site'];
 
   <div class="field">
     <label for="footer"><?= e($app->t('s_footer')) ?></label>
-    <input id="footer" name="footer" maxlength="300" value="<?= e($site['footer']) ?>" aria-describedby="footer-help">
+    <textarea id="footer" name="footer" rows="3" maxlength="600" aria-describedby="footer-help"><?= e($site['footer']) ?></textarea>
     <p class="help" id="footer-help"><?= e($app->t('s_footer_help')) ?></p>
   </div>
 

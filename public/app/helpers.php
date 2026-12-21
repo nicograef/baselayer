@@ -148,7 +148,7 @@ function inline(string $raw): string
     return $out . e(substr($raw, $pos));
 }
 
-/** Renders the plain-text format: blank line = paragraph, "# " = heading, links as in inline(). */
+/** Renders the plain-text format: blank line = paragraph, "# " = heading, "## " = sub-heading, "- " lines = list, links as in inline(). */
 function render_text(string $text): string
 {
     $out = '';
@@ -159,11 +159,22 @@ function render_text(string $text): string
         if ($block === '') {
             continue;
         }
-        if (preg_match('/^#+ +(.+)$/', $block, $m) === 1) {
-            $out .= '<h2>' . inline($m[1]) . "</h2>\n";
+        if (preg_match('/^(#+) +(.+)$/', $block, $m) === 1) {
+            $tag = $m[1] === '#' ? 'h2' : 'h3';
+            $out .= "<$tag>" . inline($m[2]) . "</$tag>\n";
             continue;
         }
-        $out .= '<p>' . implode("<br>\n", array_map(inline(...), explode("\n", $block))) . "</p>\n";
+        $lines = explode("\n", $block);
+        // A list only when every line is an item; a mixed block stays a paragraph.
+        if (preg_grep('/^- +\S/', $lines, PREG_GREP_INVERT) === []) {
+            $out .= "<ul>\n";
+            foreach ($lines as $line) {
+                $out .= '<li>' . inline(ltrim(substr($line, 1))) . "</li>\n";
+            }
+            $out .= "</ul>\n";
+            continue;
+        }
+        $out .= '<p>' . implode("<br>\n", array_map(inline(...), $lines)) . "</p>\n";
     }
     return $out;
 }

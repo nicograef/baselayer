@@ -385,7 +385,7 @@ final class Admin
             'tagline' => self::post('tagline', 200),
             'intro' => self::post('intro', 5000, true),
             'image' => $image,
-            'footer' => self::post('footer', 300),
+            'footer' => self::post('footer', 600, true),
             'lang' => self::post('lang', 5),
         ]);
         if ($old !== null && $old['id'] !== ($image['id'] ?? '')) {

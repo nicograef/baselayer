@@ -142,7 +142,7 @@ final class Store
                 'tagline' => field($site['tagline'] ?? '', 200),
                 'intro' => field($site['intro'] ?? '', 5000, true),
                 'image' => is_array($site['image'] ?? null) ? self::image($site['image']) : null,
-                'footer' => field($site['footer'] ?? '', 300),
+                'footer' => field($site['footer'] ?? '', 600, true),
                 'lang' => isset(STRINGS[$lang]) ? $lang : 'de',
                 'theme' => preg_match('/^[\w-]+$/', $theme) === 1 ? $theme : 'paper',
                 'font' => isset(FONTS[$font]) ? $font : '',

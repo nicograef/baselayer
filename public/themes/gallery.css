@@ -42,6 +42,7 @@ body { background: var(--bg); color: var(--fg); font: 1rem/1.6 var(--text); }
 .item-summary { margin-top: .35rem; color: var(--muted); }
 .item-text { margin-top: 1.5rem; }
 .item-text h2 { margin-top: 2em; font-size: 1.15rem; }
+.item-text h3 { margin-top: 1.5em; font-size: 1.05rem; }
 .item-link { margin-top: 1.5rem; font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; }
 .item-link a { text-underline-offset: .3em; }
 .item-link a::after { content: " ↗"; }

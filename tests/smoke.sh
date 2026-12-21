@@ -216,6 +216,10 @@ DESIGN=(-d "csrf=$TOKEN" -d 'theme=gallery')
 status "a colour that is none drops the palette" 303 "$(req POST /admin/design "${DESIGN[@]}" -d 'font=../evil' -d 'colors=own' --data-urlencode 'bg=red;}x' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
 req GET / >/dev/null
 lacks "an unknown font and a bad colour leave the theme alone" 'assets/custom.css'
+status "a footer of several lines saves" 303 "$(req POST /admin/start "${START[@]}" --data-urlencode $'footer=© Ada\n\nSecond line')"
+req GET / >/dev/null
+has "a footer of two paragraphs prints two" '<div class="site-footer-text"><p>© Ada</p>'
+has "a footer of two paragraphs prints two" '<p>Second line</p>'
 status "tagline and footer save" 303 "$(req POST /admin/start "${START[@]}" --data-urlencode 'tagline=Reporter & <writer>' --data-urlencode 'footer=© Ada, https://example.org/me')"
 status "font and colours save" 303 "$(req POST /admin/design "${DESIGN[@]}" -d 'font=inter' -d 'colors=own' -d 'bg=%23101010' -d 'fg=%23FAFAFA' -d 'accent=%23ff0000')"
 req GET / >/dev/null
@@ -347,9 +351,11 @@ status "a kept image takes a credit" 303 "$(req POST /admin/start "${HOME_FORM[@
 req GET / >/dev/null
 has "the credit shows escaped on the start page" '<figcaption class="credit">Foto: &lt;Ada&gt; / Agentur</figcaption>'
 count "only the image with a credit prints a caption" '<figcaption' 1
-status "an entry with image and text takes a credit" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Credited Work' -F 'text=Body.' -F 'credit=By <Grace>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
+status "an entry with image and text takes a credit" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Credited Work' -F $'text=Body.\n\n## Sub\n\n- one\n- two' -F 'credit=By <Grace>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
 req GET /credited-work >/dev/null
 has "the credit shows escaped on the entry page" '<figcaption class="credit">By &lt;Grace&gt;</figcaption></figure>'
+has "a text renders a sub-heading and a list" '<h3>Sub</h3>'
+has "a text renders a sub-heading and a list" '<li>one</li>'
 req GET /admin >/dev/null
 CREDITED="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3 || true)"
 status "the credited entry is deleted" 303 "$(req POST /admin/delete -d "csrf=$TOKEN" -d "id=$CREDITED" -d kind=entries)"
@@ -358,7 +364,10 @@ for path in /admin /admin/entries/new /admin/pages/new "/admin/edit/$ID" /admin/
   status "$path opens" 200 "$(req GET "$path")"
   clean "$path"
   lacks "$path has no counter element" 'char-count'
-  if [[ "$path" == /admin/start ]]; then has "the start form has the credit field" 'name="credit" maxlength="120"'; fi
+  if [[ "$path" == /admin/start ]]; then
+    has "the start form has the credit field" 'name="credit" maxlength="120"'
+    has "the footer field takes several lines" '<textarea id="footer" name="footer" rows="3" maxlength="600"'
+  fi
   header_is "$path allows the admin script and blob: images only" "$ADMIN_CSP"
 done
 status "a PHP file as start page image is refused" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F "image=@$WORK/shell.jpg;type=image/jpeg")"

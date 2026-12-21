@@ -62,6 +62,13 @@ $same(
     render_text("# Title\nOne\n  \nTwo"),
     "<h2>Title</h2>\n<p>One</p>\n<p>Two</p>\n",
 );
+$same(
+    'render_text builds a list',
+    render_text("- one\n- two [x](https://example.org)"),
+    "<ul>\n<li>one</li>\n<li>two <a href=\"https://example.org\">x</a></li>\n</ul>\n",
+);
+$same('render_text keeps a mixed block a paragraph', render_text("- one\ntwo"), "<p>- one<br>\ntwo</p>\n");
+$same('render_text builds a sub-heading', render_text("## Sub\n\n### Deep"), "<h3>Sub</h3>\n<h3>Deep</h3>\n");
 
 $same('field strips control characters and trims', field(" a\x00b\tc\r\n ", 10), 'abc');
 $same('field keeps newlines when multiline', field("a\r\nb", 10, true), "a\nb");
@@ -94,6 +101,9 @@ $same('normalize drops an image with a path as id', $data['entries'][0]['image']
 $credited = static fn (array $image): ?array => Store::normalize(['site' => ['image' => $image + ['id' => str_repeat('a', 16), 'w' => 1, 'h' => 1, 'widths' => [1]]]])['site']['image'];
 $same('normalize cuts a credit to 120 characters', $credited(['credit' => str_repeat('ä', 121)])['credit'] ?? null, str_repeat('ä', 120));
 $same('normalize reads a missing credit as empty', $credited([])['credit'] ?? null, '');
+$footer = static fn (string $text): string => Store::normalize(['site' => ['footer' => $text]])['site']['footer'];
+$same('normalize keeps a footer of several lines', $footer("© Ada\r\n\r\nSecond line"), "© Ada\n\nSecond line");
+$same('normalize cuts a footer to 600 characters', $footer(str_repeat('ä', 601)), str_repeat('ä', 600));
 $same('normalize keeps a credit on one line', $credited(['credit' => "Foto: A\r\n/ B"])['credit'] ?? null, 'Foto: A/ B');
 
 $same('item keeps a change time', Store::item(['updated' => 1750000000])['updated'], 1750000000);

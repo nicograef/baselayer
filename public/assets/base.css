@@ -4,7 +4,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-wrap: break-word; }
 main { flex: 1; }
 img { display: block; max-width: 100%; height: auto; }
-h1, h2, p, ul, figure { margin: 0; }
+h1, h2, h3, p, ul, figure { margin: 0; }
 figure { position: relative; }
 .credit { position: absolute; left: 0; bottom: 0; max-width: 100%; padding: .125rem .5rem; overflow: hidden; background: rgb(0 0 0 / .6); color: #fff; font-size: .75rem; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
 .entries { list-style: none; padding: 0; }
@@ -15,12 +15,14 @@ a { color: inherit; }
 .entry h2 a::after { content: ""; position: absolute; inset: 0; }
 .entry h2 a:focus-visible { outline: none; }
 .entry h2 a:focus-visible::after { outline: 2px solid currentColor; outline-offset: 3px; }
-.item-text p + p, .item-text h2 + p { margin-top: 1em; }
+:is(.item-text, .intro-text) :is(p, ul, h2, h3) + :is(p, ul) { margin-top: 1em; }
+.item-text ul, .intro-text ul, .site-footer-text ul { padding-left: 1.25em; }
+.site-footer-text p + p { margin-top: .5em; }
 .pager { display: flex; justify-content: space-between; gap: 2rem; padding: 1.5rem 0; }
 .pager a { text-decoration: none; max-width: 45%; }
 .pager span { display: block; }
 .pager [rel=next] { margin-left: auto; text-align: right; }
-.site-brand, .site-footer p { min-width: 0; }
+.site-brand, .site-footer-text { min-width: 0; }
 .site-footer p a { text-decoration: underline; }
 .skip { position: absolute; left: -999rem; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 1; padding: .5rem 1rem; background: Canvas; color: CanvasText; }

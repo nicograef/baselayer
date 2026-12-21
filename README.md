@@ -32,9 +32,11 @@ Dot files such as `.htaccess` must be uploaded too; some FTP programs hide them.
 | Theme, font and colours | `/admin/design` |
 | Change the password, sign out | `/admin/account` |
 
-The text of an entry or page and the intro take plain text. A blank line starts a paragraph and `# ` at the start of a line a heading.
+The text of an entry or page and the intro take plain text. A blank line starts a paragraph, `# ` at the start of a line a heading and `## ` a sub-heading.
+A block of lines that each start with `- ` is a list.
+
 `[label](https://example.org)` makes a link. Addresses starting with `https://` and mail addresses become links by themselves.
-The footer text takes the links only.
+The footer text takes the same format, on several lines.
 
 Every image takes a description and a photo credit. The credit is shown on the image exactly as typed.
 
