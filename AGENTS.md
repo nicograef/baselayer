@@ -45,8 +45,9 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - A shipped theme is CSS only. A layout need that CSS cannot meet changes the shared templates for all themes.
 - Every shipped theme shows every field, the photo credit included, and adds no prefix to it.
 - A theme folder may replace `layout`, `home`, `item` and `404`, and no admin template. Its templates follow the rules of shared ones.
+- The shared head, `templates/head.php`, is never replaced; an own layout prints it.
 - Theme files are whitelisted one folder deep: `script.js` and `.webp` only, addressed through `App::asset()` only.
-- The theme interface is the template variables and the public methods of `App`. A change to them is named as breaking in the commit.
+- The theme interface is the template variables, the head's parameters (`title`, `description`, `canonical`, `image`, `base`) and the public methods of `App`. A change to them is named as breaking in the commit.
 - Interface text is German and English. Code, comments and docs are English.
 - Deliberately not built: several users, drafts, tags, search, entry galleries, video, embeds, an installer, an updater, plugins, a theme upload.
 - Behind a TLS proxy all visitors may share one address and so one login lock. This is accepted.

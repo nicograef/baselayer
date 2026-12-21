@@ -72,10 +72,18 @@ A theme folder is code, like `app/`. Only who has FTP access installs one; the D
 
 An own template prints an image with `$app->img($image, $sizes, $lead)` or `$app->figure($image, $class, $sizes, $lead)`.
 `$lead` is true for the one image of a page that loads first.
-An own layout keeps `lang`, the viewport, title, description and canonical address, the skip link and `<main id="content">`.
+An own layout keeps `lang`, the skip link and `<main id="content">`, and prints the shared head inside its `<head>`:
+
+```php
+<?= $app->view('head', ['title' => $title, 'description' => $description, 'canonical' => $canonical, 'image' => $image, 'base' => false]) ?>
+```
+
+The head prints title, description, canonical address, the icon, the theme stylesheet and the theme script.
+`'base' => false` turns off `base.css`, the colour-scheme meta, the stylesheet of own font and colours, and the font preload.
+A theme folder cannot replace the head.
 
 The folder can also hold one script, `script.js`, and WebP images; no other file in it is served.
-The shared layout loads the script; an own layout prints `$app->themeScript()`.
+The head loads the script.
 A theme stylesheet references no theme image; a template prints its address with `$app->asset()`.
 
 ## Security

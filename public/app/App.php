@@ -65,6 +65,7 @@ final class App
             $path === 'robots.txt' => $this->robots(),
             $path === 'sitemap.xml' => $this->sitemap(),
             $path === 'assets/custom.css' => $this->customCss(),
+            $path === 'favicon.svg' => $this->icon(),
             default => $this->item($path),
         };
     }
@@ -138,6 +139,26 @@ final class App
         return $css === '' ? '' : $this->url('assets/custom.css') . '?v=' . hash('crc32b', $css);
     }
 
+    /** URL of the site's icon; the hash renews the long cache lifetime. */
+    public function iconUrl(): string
+    {
+        return $this->url('favicon.svg') . '?v=' . hash('crc32b', $this->iconSvg());
+    }
+
+    /** The icon lines of a head, for public pages and the admin. */
+    public function iconLinks(): string
+    {
+        return '<link rel="icon" type="image/svg+xml" href="' . e($this->iconUrl()) . '">' . "\n";
+    }
+
+    /** URL of the latin file of the shipped font the site chose, for the preload; '' for a device font and for no choice. */
+    public function fontFile(): string
+    {
+        $file = FONTS[$this->data['site']['font']]['file'] ?? '';
+        // No version: the address must equal the one a @font-face rule resolves to.
+        return $file === '' ? '' : $this->url('assets/fonts/' . $file . '-latin.woff2');
+    }
+
     /**
      * Path of an image file below the install folder; without a width, the default size.
      *
@@ -191,7 +212,7 @@ final class App
         return (string) ob_get_clean();
     }
 
-    /** A theme folder may replace the four public templates and no other; the admin always loads the shared ones. */
+    /** A theme folder may replace the four public templates and no other: never the head, never an admin template. */
     private function templateFile(string $template): string
     {
         if (in_array($template, ['layout', 'home', 'item', '404'], true)) {
@@ -295,6 +316,26 @@ final class App
         $current = $css !== '' && ($_GET['v'] ?? '') === hash('crc32b', $css);
         header('Cache-Control: ' . ($current ? 'public, max-age=31536000, immutable' : 'no-cache'));
         echo $css;
+    }
+
+    /** The letter icon: the first grapheme of the site title, else P, in the site's text and background colour. */
+    private function iconSvg(): string
+    {
+        $site = $this->data['site'];
+        $colors = $site['bg'] !== '' ? $site : $this->themeColors();
+        $letter = preg_match('/^\X/u', $site['title'], $m) === 1 ? $m[0] : 'P';
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="' . e($colors['fg']) . '"/>'
+            . '<text x="16" y="23" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="' . e($colors['bg']) . '">'
+            . e($letter) . '</text></svg>';
+    }
+
+    private function icon(): void
+    {
+        header('Content-Type: image/svg+xml');
+        $svg = $this->iconSvg();
+        // As for the own stylesheet: only the linked version may be kept for long.
+        header('Cache-Control: ' . (($_GET['v'] ?? '') === hash('crc32b', $svg) ? 'public, max-age=31536000, immutable' : 'no-cache'));
+        echo $svg;
     }
 
     private function robots(): void

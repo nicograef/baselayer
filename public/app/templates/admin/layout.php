@@ -26,6 +26,7 @@ $current = $name === 'edit' ? 'content' : $name;
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
 <title><?= e(($failed ? $app->t('err_prefix') : '') . $app->t('admin')) ?> – Baselayer</title>
+<?= $app->iconLinks() ?>
 <link rel="stylesheet" href="<?= e($app->asset('assets/admin.css')) ?>">
 <script type="module" src="<?= e($app->asset('assets/admin.js')) ?>"></script>
 </head>

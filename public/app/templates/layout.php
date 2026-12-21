@@ -20,41 +20,11 @@ $siteTitle = $site['title'] !== '' ? $site['title'] : 'Portfolio';
 $menu = array_filter($app->data['pages'], static fn (array $p): bool => !$p['footer']);
 $footerPages = array_filter($app->data['pages'], static fn (array $p): bool => $p['footer']);
 $home = $slug === '';
-$custom = $app->customCssUrl();
-$script = $app->themeScript();
 ?>
 <!doctype html>
 <html lang="<?= e($site['lang']) ?>"<?= $site['bg'] !== '' ? ' class="fixed"' : '' ?>>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<?php if ($site['bg'] === '') : ?>
-<meta name="color-scheme" content="light dark">
-<?php endif; ?>
-<title><?= e($title === '' ? $siteTitle . ($site['tagline'] !== '' ? ' – ' . $site['tagline'] : '') : $title . ' – ' . $siteTitle) ?></title>
-<?php if ($description !== '') : ?>
-<meta name="description" content="<?= e($description) ?>">
-<meta property="og:description" content="<?= e($description) ?>">
-<?php endif; ?>
-<meta property="og:title" content="<?= e($title !== '' ? $title : $siteTitle) ?>">
-<meta property="og:site_name" content="<?= e($siteTitle) ?>">
-<meta property="og:type" content="website">
-<?php if ($canonical !== '') : ?>
-<link rel="canonical" href="<?= e($canonical) ?>">
-<meta property="og:url" content="<?= e($canonical) ?>">
-<?php endif; ?>
-<?php if ($image !== null) : ?>
-<meta property="og:image" content="<?= e($app->absolute($app->imagePath($image))) ?>">
-<meta name="twitter:card" content="summary_large_image">
-<?php endif; ?>
-<link rel="stylesheet" href="<?= e($app->asset('assets/base.css')) ?>">
-<link rel="stylesheet" href="<?= e($app->asset('themes/' . $app->theme() . '.css')) ?>">
-<?php if ($custom !== '') : ?>
-<link rel="stylesheet" href="<?= e($custom) ?>">
-<?php endif; ?>
-<?php if ($script !== '') : ?>
-<script defer src="<?= e($script) ?>"></script>
-<?php endif; ?>
+<?= $app->view('head', ['title' => $title, 'description' => $description, 'canonical' => $canonical, 'image' => $image, 'base' => true]) ?>
 </head>
 <body>
 <a class="skip" href="#content"><?= e($app->t('skip')) ?></a>

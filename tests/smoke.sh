@@ -145,6 +145,9 @@ header_is "CSP forbids everything but own images, styles and fonts" "$CSP"
 lacks "a public page loads no admin script" 'admin.js'
 header "nosniff is set" 'X-Content-Type-Options: nosniff'
 if grep -qi '^set-cookie' "$HEAD"; then fail "the public site sets no cookie"; else ok "the public site sets no cookie"; fi
+status "a fresh site has the letter P as its icon" 200 "$(req GET /favicon.svg)"
+header "a fresh site has the letter P as its icon" 'Content-Type: image/svg+xml'
+has "a fresh site has the letter P as its icon" '>P</text>'
 status "unknown address is a 404" 404 "$(req GET /nope)"
 header_is "a not-found page never gets the admin policy" "$CSP"
 status "stylesheet is served" 200 "$(req GET /themes/paper.css)"
@@ -200,6 +203,16 @@ has "title is escaped" 'Ada &lt;Lovelace&gt;'
 has "chosen theme is linked" '/themes/gallery.css'
 has "language applies" '<html lang="en">'
 lacks "no own stylesheet without a font or colours" 'assets/custom.css'
+has "the icon is linked" "<link rel=\"icon\" type=\"image/svg+xml\" href=\"$PREFIX/favicon.svg?v="
+ICON="$(grep -o '/favicon\.svg?v=[a-f0-9]*' "$BODY" | head -1 || true)"
+req GET /admin >/dev/null
+has "the icon is linked" "<link rel=\"icon\" type=\"image/svg+xml\" href=\"$PREFIX/favicon.svg?v="
+status "the icon shows the title's first letter" 200 "$(req GET "$ICON")"
+has "the icon shows the title's first letter" '>A</text>'
+header "the linked icon is kept for long" 'Cache-Control: public, max-age=31536000, immutable'
+status "another version of the icon answers" 200 "$(req GET '/favicon.svg?v=00000000')"
+header "another version of the icon is not kept" 'Cache-Control: no-cache'
+if grep -qiF 'immutable' "$HEAD"; then fail "another version of the icon is never immutable"; else ok "another version of the icon is never immutable"; fi
 status "the old settings form answers with a redirect" 303 "$(req POST /admin/settings -d "csrf=$TOKEN" -d 'title=Changed' -d 'theme=mono')"
 req GET / >/dev/null
 lacks "the old settings form changes nothing" 'Changed'
@@ -227,6 +240,8 @@ has "a design save keeps the start page" '<p class="site-tagline">Reporter &amp;
 has "footer text links its address" '© Ada, <a href="https://example.org/me">example.org/me</a>'
 has "own colours switch the dark variant off" '<html lang="en" class="fixed">'
 has "own stylesheet is linked" '/assets/custom.css?v='
+count "a chosen shipped font is preloaded" 'rel="preload"' 1
+has "a chosen shipped font is preloaded" "<link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin href=\"$PREFIX/assets/fonts/inter-latin.woff2\">"
 CUSTOM="$(grep -o '/assets/custom\.css?v=[a-f0-9]*' "$BODY" | head -1 || true)"
 status "own stylesheet is served" 200 "$(req GET "$CUSTOM")"
 header "the linked version is kept for long" 'Cache-Control: public, max-age=31536000, immutable'
@@ -250,6 +265,10 @@ status "a start page save leaves the design alone" 303 "$(req POST /admin/start 
 req GET / >/dev/null
 has "a start page save keeps the theme" '/themes/gallery.css'
 has "a start page save keeps font and colours" '/assets/custom.css?v='
+status "a device font saves" 303 "$(req POST /admin/design "${DESIGN[@]}" -d 'font=serif')"
+req GET / >/dev/null
+has "a device font is linked" '/assets/custom.css?v='
+lacks "a device font is not preloaded" 'rel="preload"'
 status "theme colours return to the theme" 303 "$(req POST /admin/design "${DESIGN[@]}" -d 'colors=theme' -d 'bg=%23101010' -d 'fg=%23fafafa' -d 'accent=%23ff0000')"
 req GET / >/dev/null
 lacks "theme colours are back" 'class="fixed"'
@@ -531,6 +550,8 @@ defined('BASELAYER') || exit;
 ?>
 <p id="fixture-home"><?= e($app->data['site']['title']) ?></p>
 PHP
+# The head is never a theme's: this one must not load.
+sed 's/fixture-home/fixture-head/' "$DOCROOT/themes/fixture/home.php" >"$DOCROOT/themes/fixture/head.php"
 sed 's/fixture-home/fixture-404/' "$DOCROOT/themes/fixture/home.php" >"$DOCROOT/themes/fixture/404.php"
 cat >"$DOCROOT/themes/fixture/admin/content.php" <<'PHP'
 <?php
@@ -596,14 +617,35 @@ namespace Baselayer;
 
 defined('BASELAYER') || exit;
 
-/** @var string $content */
+/**
+ * @var App $app
+ * @var string $title
+ * @var string $description
+ * @var string $canonical
+ * @var array{id: string, w: int, h: int, widths: list<int>, alt: string, credit: string}|null $image
+ * @var string $content
+ */
 ?>
+<head>
+<?= $app->view('head', ['title' => $title, 'description' => $description, 'canonical' => $canonical, 'image' => $image, 'base' => false]) ?>
+</head>
 <div id="fixture-layout"><?= $content ?></div>
 PHP
 chmod a+r "$DOCROOT/themes/fixture/item.php" "$DOCROOT/themes/fixture/layout.php"
 req GET /third-work >/dev/null
 has "theme template replaces the entry page" 'id="fixture-item"'
 has "theme template replaces the layout" '<div id="fixture-layout">'
+status "a shipped font is chosen beside the fixture theme" 303 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=fixture' -d 'font=inter')"
+req GET /third-work >/dev/null
+has "an own layout prints the shared head" 'rel="icon"'
+has "an own layout prints the shared head" "<link rel=\"stylesheet\" href=\"$PREFIX/themes/fixture.css?v="
+has "an own layout prints the shared head" "<script defer src=\"$PREFIX/themes/fixture/script.js?v="
+has "an own layout prints the shared head" '<title>Third Work – '
+for part in 'assets/base.css' 'assets/custom.css' 'rel="preload"' 'name="color-scheme"'; do
+  lacks "an own layout opts out of the base styles" "$part"
+done
+lacks "a theme folder never replaces the head" 'fixture-head'
+status "the head is not served as a file" 404 "$(req GET /themes/fixture/head.php)"
 status "theme is reset" 303 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=gallery')"
 req GET / >/dev/null
 has "the shared templates are back" 'class="entries"'
