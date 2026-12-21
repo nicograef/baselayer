@@ -208,10 +208,10 @@ Write no forbidden word into the file: the smoke test also reads comments.
 
 ### Acceptance criteria
 
-- [ ] Smoke `the admin script shrinks a large JPEG`: `admin.js` holds `createImageBitmap`, `imageOrientation: 'from-image'`, `2560`, `0.9` and `DataTransfer`.
-- [ ] Smoke `the admin script never blocks a save`: `grep -cE "'submit'|\.disabled" public/assets/admin.js` is 0.
-- [ ] Smoke `the admin script parses` and `the admin script starts no request and writes no HTML` pass.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] Smoke `the admin script shrinks a large JPEG`: `admin.js` holds `createImageBitmap`, `imageOrientation: 'from-image'`, `2560`, `0.9` and `DataTransfer`.
+- [x] Smoke `the admin script never blocks a save`: `grep -cE "'submit'|\.disabled" public/assets/admin.js` is 0.
+- [x] Smoke `the admin script parses` and `the admin script starts no request and writes no HTML` pass.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 3: Image helpers, clickable card, lead image
 
