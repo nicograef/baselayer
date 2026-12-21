@@ -11,14 +11,14 @@ defined('BASELAYER') || exit;
  * @var bool $fresh
  */
 $site = $app->data['site'];
+// The lead image is the start image; without one, the first entry image the page prints.
+$lead = $site['image'] === null;
 ?>
 <?php if ($site['intro'] !== '' || $site['image'] !== null) : ?>
 <section class="intro">
 <?php if ($site['image'] !== null) : ?>
-  <figure class="intro-image">
-    <?= $app->img($site['image'], $site['title'], '(min-width: 60em) 50vw, 100vw', false) ?>
+  <?= $app->figure($site['image'], 'intro-image', '(min-width: 60em) 50vw, 100vw', true) ?>
 
-  </figure>
 <?php endif; ?>
   <div class="intro-text">
 <?= render_text($site['intro']) ?>
@@ -32,23 +32,27 @@ $site = $app->data['site'];
 <?php endif; ?>
 <?php if ($app->data['entries'] !== []) : ?>
 <ul class="entries">
-<?php foreach ($app->data['entries'] as $index => $entry) : ?>
+<?php foreach ($app->data['entries'] as $entry) : ?>
   <li class="entry<?= $entry['image'] === null ? ' entry-plain' : '' ?>">
-    <a class="entry-card" href="<?= e(has_page($entry, 'entries') ? $app->url($entry['slug']) : $entry['link']) ?>">
+    <div class="entry-card">
 <?php if ($entry['image'] !== null) : ?>
-      <?= $app->img($entry['image'], $entry['title'], '(min-width: 40em) 30rem, 100vw', $index > 1) ?>
+      <?= $app->figure($entry['image'], 'entry-image', '(min-width: 40em) 40rem, 100vw', $lead) ?>
 
+<?php $lead = false; ?>
 <?php endif; ?>
       <div class="entry-body">
 <?php if ($entry['info'] !== '') : ?>
         <p class="entry-info"><?= e($entry['info']) ?></p>
 <?php endif; ?>
-        <h2><?= e($entry['title']) ?></h2>
+        <h2><a href="<?= e(has_page($entry, 'entries') ? $app->url($entry['slug']) : $entry['link']) ?>"><?= e($entry['title']) ?></a></h2>
 <?php if ($entry['summary'] !== '') : ?>
-        <p><?= nl2br(e($entry['summary']), false) ?></p>
+        <p class="entry-summary"><?= nl2br(e($entry['summary']), false) ?></p>
+<?php endif; ?>
+<?php if (!has_page($entry, 'entries')) : ?>
+        <p class="entry-link"><?= e($entry['label'] !== '' ? $entry['label'] : link_host($entry['link'])) ?> <span aria-hidden="true">→</span></p>
 <?php endif; ?>
       </div>
-    </a>
+    </div>
   </li>
 <?php endforeach; ?>
 </ul>

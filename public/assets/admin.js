@@ -91,6 +91,17 @@ class ImagePreview extends HTMLElement {
   }
 }
 
+// The name of the linked website, as the public card prints it; the typed address when it does not parse.
+function linkHost(link) {
+  const direct = /^(mailto|tel):(.*)$/i.exec(link);
+  if (direct) return direct[2];
+  try {
+    return new URL(/^[a-z][a-z0-9+.-]*:/i.test(link) ? link : 'https://' + link).hostname.replace(/^www\./, '') || link;
+  } catch {
+    return link;
+  }
+}
+
 class EntryPreview extends HTMLElement {
   connectedCallback() {
     const form = this.closest('form');
@@ -99,10 +110,18 @@ class EntryPreview extends HTMLElement {
     const img = document.createElement('img');
     img.alt = '';
     card.prepend(img);
+    const line = this.querySelector('[data-link]');
+    const value = (name) => form.elements[name]?.value.trim() ?? '';
     const update = () => {
       for (const part of this.querySelectorAll('[data-show]')) {
-        part.textContent = form.elements[part.dataset.show]?.value.trim() ?? '';
+        part.textContent = value(part.dataset.show);
         part.hidden = part.textContent === '';
+      }
+      if (line) {
+        // The public card prints the line only for an entry without a page.
+        const link = value('link');
+        line.hidden = link === '' || !(value('click') === 'link' || value('text') === '');
+        line.textContent = (value('label') || linkHost(link)) + ' →';
       }
       const source = form.querySelector('image-preview img:not([hidden])');
       // A new upload wins over the tick, as it does on the server.

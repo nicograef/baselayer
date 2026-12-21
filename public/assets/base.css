@@ -7,8 +7,12 @@ img { display: block; max-width: 100%; height: auto; }
 h1, h2, p, ul, figure { margin: 0; }
 .entries { list-style: none; padding: 0; }
 a { color: inherit; }
-.entry-card { display: block; text-decoration: none; }
-.entry-card img { width: 100%; }
+.entry-card { position: relative; }
+.entry-image img { width: 100%; }
+.entry h2 a { text-decoration: none; }
+.entry h2 a::after { content: ""; position: absolute; inset: 0; }
+.entry h2 a:focus-visible { outline: none; }
+.entry h2 a:focus-visible::after { outline: 2px solid currentColor; outline-offset: 3px; }
 .item-text p + p, .item-text h2 + p { margin-top: 1em; }
 .pager { display: flex; justify-content: space-between; gap: 2rem; padding: 1.5rem 0; }
 .pager a { text-decoration: none; max-width: 45%; }

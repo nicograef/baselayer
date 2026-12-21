@@ -25,10 +25,8 @@ defined('BASELAYER') || exit;
 <?php endif; ?>
   </header>
 <?php if ($item['image'] !== null) : ?>
-  <figure class="item-image">
-    <?= $app->img($item['image'], $item['title'], '(min-width: 70em) 64em, 100vw', false) ?>
+  <?= $app->figure($item['image'], 'item-image', '(min-width: 70em) 64em, 100vw', true) ?>
 
-  </figure>
 <?php endif; ?>
 <?php if ($item['text'] !== '') : ?>
   <div class="item-text">

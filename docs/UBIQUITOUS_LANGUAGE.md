@@ -12,4 +12,5 @@
 | Theme | A stylesheet and optionally a theme folder of the same name. | template, skin |
 | Theme folder | The folder `themes/<name>/` a theme may bring: its own public templates, one script and WebP images. Installed by FTP, never shipped by Baselayer. | plugin, child theme |
 | Palette | A site's own background, text and accent colour; set together, fixed for every device. | colour scheme, dark mode |
+| Lead image | The one image of a page that loads first: the start image, else the first entry image; on an entry or page its own. | hero, LCP image |
 | Media | The WebP files Baselayer derives from an upload. | uploads, attachments |

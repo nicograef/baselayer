@@ -35,6 +35,8 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - Every PHP file under `public/app/` starts with `defined('BASELAYER') || exit;`.
 - All output goes through `e()`. Text and intro are rendered by `render_text()` only.
 - A link target passes `safe_url()` before it is stored or printed.
+- An image's alternative text is its description or empty, never a title.
+- One lead image per page has `fetchpriority="high"`; every other image is lazy. Shared templates print images through `App::figure()`.
 - Every state change is a POST that `Admin::handle()` checks for a CSRF token.
 - Data files in `data/` are written through `Store`, which adds the exit guard and writes atomically.
 - An upload is never stored as sent. `Images::store()` re-encodes it and chooses the file name.

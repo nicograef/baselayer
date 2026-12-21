@@ -37,7 +37,7 @@ The text of an entry or page and the intro take plain text. A blank line starts 
 The footer text takes the links only.
 
 The entry form asks what a click on the entry does. It opens a link, or the entry's own page.
-An entry that opens a link has no page.
+An entry that opens a link has no page. Its card shows the link text, else the name of the linked website.
 
 ## Maintain
 
@@ -66,6 +66,8 @@ A theme folder `themes/<name>/` beside `themes/<name>.css` can hold `layout.php`
 Each replaces the shared template of that name; the admin always uses its own.
 A theme folder is code, like `app/`. Only who has FTP access installs one; the Design page only picks among installed themes.
 
+An own template prints an image with `$app->img($image, $sizes, $lead)` or `$app->figure($image, $class, $sizes, $lead)`.
+`$lead` is true for the one image of a page that loads first.
 An own layout keeps `lang`, the viewport, title, description and canonical address, the skip link and `<main id="content">`.
 
 The folder can also hold one script, `script.js`, and WebP images; no other file in it is served.

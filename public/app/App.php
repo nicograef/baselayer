@@ -152,8 +152,9 @@ final class App
     /**
      * @param Image $image
      * @param string $sizes the CSS width the image is shown at, for the browser's srcset choice
+     * @param bool $lead the one image of a page that loads first; every other image is lazy
      */
-    public function img(array $image, string $fallbackAlt, string $sizes, bool $lazy): string
+    public function img(array $image, string $sizes, bool $lead = false): string
     {
         $srcset = [];
         foreach ($image['widths'] as $width) {
@@ -161,8 +162,18 @@ final class App
         }
         return '<img src="' . e($this->url($this->imagePath($image))) . '" srcset="' . e(implode(', ', $srcset)) . '"'
             . ' sizes="' . e($sizes) . '" width="' . $image['w'] . '" height="' . $image['h'] . '"'
-            . ' alt="' . e($image['alt'] !== '' ? $image['alt'] : $fallbackAlt) . '"'
-            . ($lazy ? ' loading="lazy"' : ' fetchpriority="high"') . ' decoding="async">';
+            . ' alt="' . e($image['alt']) . '"'
+            . ($lead ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">';
+    }
+
+    /**
+     * An image in its figure, as the shared templates print every image.
+     *
+     * @param Image $image
+     */
+    public function figure(array $image, string $class, string $sizes, bool $lead = false): string
+    {
+        return '<figure class="' . e($class) . '">' . $this->img($image, $sizes, $lead) . '</figure>';
     }
 
     /**

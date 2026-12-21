@@ -87,6 +87,12 @@ clean() {
     ok "$1 has no inline style or script"
   fi
 }
+# count <name> <text> <times> – how often the body holds the text.
+count() {
+  local got
+  got="$(grep -oF -- "$2" "$BODY" | wc -l | tr -d ' ')"
+  if [[ "$got" == "$3" ]]; then ok "$1"; else fail "$1 (body holds $got times, want $3: $2)"; fi
+}
 csrf() { grep -o 'name="csrf" value="[a-f0-9]*"' "$BODY" | head -1 | cut -d'"' -f4 || true; }
 
 PASSWORD='correct horse battery staple'
@@ -303,6 +309,9 @@ has "home names the site in its h1" '<h1><a class="site-title"'
 has "entry title shows" 'First Work'
 has "summary is escaped" 'A &lt;b&gt;short&lt;/b&gt; line.'
 has "image has a srcset" '-480.webp 480w'
+has "an image without a description is silent" 'alt=""'
+lacks "an image without a description takes no title" 'alt="First Work"'
+count "one lead image on the start page without a start image" 'fetchpriority="high"' 1
 has "footer links the page" '/impressum'
 has "info line shows on the start page" '<p class="entry-info">GEO · June &lt;2025&gt;</p>'
 IMAGE="$(grep -o '/media/[a-f0-9]*-480\.webp' "$BODY" | head -1 || true)"
@@ -310,6 +319,8 @@ status "image is served" 200 "$(req GET "$IMAGE")"
 header "image is served as WebP" 'image/webp'
 
 status "entry page opens" 200 "$(req GET /first-work)"
+has "an entry page prints its image in a figure" '<figure class="item-image"><img'
+count "one lead image on an entry page" 'fetchpriority="high"' 1
 has "info line shows on the entry page" '<p class="item-info">GEO · June &lt;2025&gt;</p>'
 has "text heading renders" '<h2>Heading</h2>'
 has "bare address became a link" '<a href="https://example.org/x">example.org/x</a>'
@@ -324,6 +335,8 @@ HOME_FORM=(-F "csrf=$TOKEN" -F 'title=Ada' -F 'tagline=Kept line' -F 'intro=Hell
 status "start page image saves" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'alt=Ada at <work>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
 req GET / >/dev/null
 has "start page shows its image" '<figure class="intro-image">'
+count "one lead image on the start page with a start image" 'fetchpriority="high"' 1
+if [[ "$(grep -o '<img' "$BODY" | wc -l)" == "$(($(grep -o 'loading="lazy"' "$BODY" | wc -l) + 1))" ]]; then ok "every other image is lazy"; else fail "every other image is lazy"; fi
 has "start page image has its alt text" 'alt="Ada at &lt;work&gt;"'
 has "start page title carries the tagline" '<title>Ada – Kept line</title>'
 has "a start page save keeps the theme beside an image" '/themes/gallery.css'
@@ -400,7 +413,10 @@ has "the form explains a link-only entry" 'has no page; its card opens the link'
 req GET /admin/pages/new >/dev/null
 lacks "a page's form leaves the link-only rule out" 'has no page'
 req GET / >/dev/null
-has "link-only card opens the link" '<a class="entry-card" href="https://example.org/linked">'
+has "link-only card links through its title" '<h2><a href="https://example.org/linked">Linked Story</a></h2>'
+lacks "the card is no link itself" '<a class="entry-card"'
+has "a link-only card prints its host" '<p class="entry-link">example.org <span aria-hidden="true">→</span></p>'
+count "a card with a page prints no link line" 'class="entry-link"' 1
 status "link-only address redirects" 301 "$(req GET /linked-story)"
 if tr -d '\r' <"$HEAD" | grep -qix "location: $PREFIX/"; then ok "the redirect leads to the start page"; else fail "the redirect leads to the start page"; fi
 header "the redirect is checked again" 'Cache-Control: no-cache'
@@ -417,7 +433,10 @@ header "not found is noindex" 'X-Robots-Tag: noindex'
 status "a link choice needs a link" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F click=link -F 'title=No link' -F 'text=Typed body')"
 has "a refused link choice stays chosen" 'value="link" checked'
 has "a refused link choice keeps the typed text" 'Typed body'
-status "a link choice saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F click=link -F 'title=Dropped' -F 'text=Secret body' -F 'link=example.org/d')"
+status "a link choice saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F click=link -F 'title=Dropped' -F 'text=Secret body' -F 'link=example.org/d' -F 'label=Read <it>')"
+req GET / >/dev/null
+has "a link-only card prints its label" 'Read &lt;it&gt; <span aria-hidden="true">→</span>'
+count "a second link-only card adds one link line" 'class="entry-link"' 2
 status "a link choice has no page" 301 "$(req GET /dropped)"
 req GET /admin >/dev/null
 has "the notice of a link entry leads to the start page" "<a href=\"$PREFIX/\">"
@@ -425,6 +444,7 @@ req GET "/admin/edit/$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut 
 lacks "a link choice drops the text" 'Secret body'
 req GET /admin/entries/new >/dev/null
 has "a new entry starts as a link" 'value="link" checked'
+if grep -qF 'class="card-link" data-link' "$BODY" && grep -qF 'data-link' "$DOCROOT/assets/admin.js"; then ok "the entry preview has a link line"; else fail "the entry preview has a link line"; fi
 status "a page choice saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F click=page -F 'title=Kept' -F 'text=Shown body' -F 'link=example.org/k')"
 status "a page choice has a page" 200 "$(req GET /kept)"
 has "a page choice keeps the text" 'Shown body'

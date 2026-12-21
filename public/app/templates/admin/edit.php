@@ -130,6 +130,7 @@ $entry = $kind === 'entries';
             <p class="card-info" data-show="info"></p>
             <p class="card-title" data-show="title"></p>
             <p class="card-summary" data-show="summary"></p>
+            <p class="card-link" data-link hidden></p>
           </div>
         </div>
       </entry-preview>
