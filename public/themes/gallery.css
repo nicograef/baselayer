@@ -35,7 +35,7 @@ body { font: 1rem/1.6 var(--text); }
 .item { display: flex; flex-direction: column; padding: 1rem 0 3rem; }
 .item-image { order: -1; width: fit-content; margin: 0 auto 2rem; }
 .item-image img { width: auto; max-height: 82vh; margin-inline: auto; }
-.item-header, .item-text, .item-link { width: min(100%, 40rem); margin-inline: auto; }
+.item-header, .item-text, .item-link { width: min(100%, 34rem); margin-inline: auto; }
 .item-page .item-header { padding-top: 2rem; }
 .item h1 { font-size: 1.6rem; line-height: 1.25; }
 .item-page h1 { font-size: 2.2rem; }
