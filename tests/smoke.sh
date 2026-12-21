@@ -298,6 +298,17 @@ status "theme colours return to the theme" 303 "$(req POST /admin/design "${DESI
 req GET / >/dev/null
 has "theme colours are back" '<meta name="color-scheme" content="light dark">'
 lacks "no own stylesheet is left" 'assets/custom.css'
+lacks "gallery preloads nothing" 'rel="preload"'
+status "paper is picked without a font" 303 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=paper')"
+req GET / >/dev/null
+count "paper preloads its font" 'rel="preload"' 1
+has "paper preloads its font" "<link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin href=\"$PREFIX/assets/fonts/source-serif-4-latin.woff2\">"
+status "paper takes a device font" 303 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=paper' -d 'font=sans')"
+req GET / >/dev/null
+lacks "a chosen device font wins over the theme's" 'rel="preload"'
+req GET /admin/design >/dev/null
+has "the paper card draws a feed" '<rect x="30" y="8" width="60" height="34"'
+status "the theme is gallery again" 303 "$(req POST /admin/design "${DESIGN[@]}")"
 req GET /admin/design >/dev/null
 has "colour fields start from the theme's background" 'value="#ffffff"'
 has "colour fields start from the theme's text colour" 'value="#111111"'
@@ -609,6 +620,8 @@ status "theme template is not served as a file" 404 "$(req GET /themes/fixture/h
 lacks "a theme template prints nothing when requested" 'fixture-home'
 req GET /admin >/dev/null
 lacks "admin templates are never replaced" 'fixture-admin'
+req GET /admin/design >/dev/null
+has "a theme without a drawing keeps the swatch" '<rect x="12" y="51" width="34" height="9"'
 header_is "the admin keeps its own policy beside a theme script" "$ADMIN_CSP"
 lacks "the admin loads no theme script" 'themes/fixture/script.js'
 status "theme image is served" 200 "$(req GET /themes/fixture/logo.webp)"

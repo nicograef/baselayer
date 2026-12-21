@@ -160,10 +160,17 @@ final class App
         return '<link rel="icon" type="image/svg+xml" href="' . e($this->iconUrl()) . '">' . "\n";
     }
 
-    /** URL of the latin file of the shipped font the site chose, for the preload; '' for a device font and for no choice. */
+    /** URL of the latin file of the shipped font in effect, for the preload: the chosen one, else the theme's; '' for a device font. */
     public function fontFile(): string
     {
-        $file = FONTS[$this->data['site']['font']]['file'] ?? '';
+        $font = FONTS[$this->data['site']['font']] ?? null;
+        if ($font === null) {
+            // No chosen font: the theme's own, when its first family is a shipped one.
+            $family = trim(explode(',', $this->themeColors()['text'])[0], " \t\"'");
+            $shipped = array_filter(FONTS, static fn (array $f): bool => $f['family'] !== '' && $f['family'] === $family);
+            $font = $shipped === [] ? null : reset($shipped);
+        }
+        $file = $font['file'] ?? '';
         // No version: the address must equal the one a @font-face rule resolves to.
         return $file === '' ? '' : $this->url('assets/fonts/' . $file . '-latin.woff2');
     }

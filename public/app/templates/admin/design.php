@@ -18,6 +18,10 @@ $own = $site['bg'] !== '';
 $menu = array_values(array_filter($app->data['pages'], static fn (array $page): bool => !$page['footer']));
 $intro = $site['intro'] !== '' ? clip($site['intro'], 90) : $site['tagline'];
 $entries = array_slice($app->data['entries'], 0, 2);
+// A theme's layout as rows of x, y, width, height and opacity, drawn in its text colour on its background.
+$drawings = [
+    'paper' => [[30, 8, 60, 34, '.25'], [30, 48, 44, 5, '1'], [30, 58, 60, 3, '.35']],
+];
 ?>
 <h1><?= e($app->t('nav_design')) ?></h1>
 <p class="lead"><?= e($app->t('d_help')) ?></p>
@@ -34,7 +38,14 @@ $entries = array_slice($app->data['entries'], 0, 2);
     $hint = STRINGS[$site['lang']]['theme_' . $theme] ?? '';
     ?>
           <label class="choice">
-            <svg class="swatch" viewBox="0 0 120 72" aria-hidden="true"><rect width="120" height="72" fill="<?= e($t['bg']) ?>"/><rect x="12" y="12" width="44" height="7" fill="<?= e($t['fg']) ?>"/><rect x="12" y="27" width="96" height="4" fill="<?= e($t['fg']) ?>" opacity=".35"/><rect x="12" y="35" width="70" height="4" fill="<?= e($t['fg']) ?>" opacity=".35"/><rect x="12" y="51" width="34" height="9" fill="<?= e($t['accent']) ?>"/></svg>
+            <svg class="swatch" viewBox="0 0 120 72" aria-hidden="true"><rect width="120" height="72" fill="<?= e($t['bg']) ?>"/><?php
+    if (isset($drawings[$theme])) :
+        foreach ($drawings[$theme] as [$x, $y, $w, $h, $opacity]) :
+            ?><rect x="<?= $x ?>" y="<?= $y ?>" width="<?= $w ?>" height="<?= $h ?>" fill="<?= e($t['fg']) ?>" opacity="<?= $opacity ?>"/><?php
+        endforeach;
+    else :
+        ?><rect x="12" y="12" width="44" height="7" fill="<?= e($t['fg']) ?>"/><rect x="12" y="27" width="96" height="4" fill="<?= e($t['fg']) ?>" opacity=".35"/><rect x="12" y="35" width="70" height="4" fill="<?= e($t['fg']) ?>" opacity=".35"/><rect x="12" y="51" width="34" height="9" fill="<?= e($t['accent']) ?>"/><?php
+    endif; ?></svg>
             <span><input type="radio" name="theme" value="<?= e($theme) ?>" data-bg="<?= e($t['bg']) ?>" data-fg="<?= e($t['fg']) ?>" data-accent="<?= e($t['accent']) ?>" data-text="<?= e($t['text']) ?>"<?= $theme === $current ? ' checked' : '' ?>>
               <strong><?= e(ucfirst($theme)) ?></strong></span>
 <?php if ($hint !== '') : ?>

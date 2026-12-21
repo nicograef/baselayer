@@ -56,7 +56,7 @@ An entry that opens a link has no page. Its card shows the link text, else the n
 ## Themes
 
 A theme is a stylesheet in `themes/`, and optionally a theme folder of the same name with its own templates.
-Three themes ship: `paper` (editorial), `gallery` (image grid) and `mono` (bold cards).
+Three themes ship: `paper` (a feed in Source Serif 4), `gallery` (image grid) and `mono` (bold cards).
 Each is a stylesheet only, styles the same HTML and follows the visitor's light or dark setting.
 
 The Design page can replace a theme's text font and its colours for background, text and accent.

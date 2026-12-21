@@ -104,7 +104,7 @@ const STRINGS = [
 
         'd_help' => 'Wie die Website aussieht. Die Inhalte bleiben dieselben.',
         's_theme' => 'Vorlage',
-        'theme_paper' => 'Ruhig, wie ein Magazin',
+        'theme_paper' => 'Ein Beitrag unter dem anderen, große Bilder',
         'theme_gallery' => 'Bilder im Raster',
         'theme_mono' => 'Kräftige Karten',
         's_font' => 'Schrift',
@@ -128,7 +128,7 @@ const STRINGS = [
         'contrast_ok' => 'Text ist auf diesem Hintergrund gut lesbar.',
         'contrast_low' => 'Text ist auf diesem Hintergrund schwer lesbar. Wähle mehr Kontrast.',
         'd_preview' => 'Vorschau',
-        'd_preview_help' => 'Die Vorschau zeigt die Auswahl sofort. Live geht sie erst mit „Speichern“.',
+        'd_preview_help' => 'Die Vorschau zeigt Farben und Schrift sofort. Das Layout siehst du nach dem Speichern unter „Ansehen“.',
         'd_preview_link' => 'Ein Link',
 
         's_password' => 'Passwort ändern',
@@ -259,7 +259,7 @@ const STRINGS = [
 
         'd_help' => 'How the website looks. The content stays the same.',
         's_theme' => 'Theme',
-        'theme_paper' => 'Calm, like a magazine',
+        'theme_paper' => 'One piece below the other, large images',
         'theme_gallery' => 'Images in a grid',
         'theme_mono' => 'Bold cards',
         's_font' => 'Font',
@@ -283,7 +283,7 @@ const STRINGS = [
         'contrast_ok' => 'Text is easy to read on this background.',
         'contrast_low' => 'Text is hard to read on this background. Choose more contrast.',
         'd_preview' => 'Preview',
-        'd_preview_help' => 'The preview shows the choice at once. It goes live only with “Save”.',
+        'd_preview_help' => 'The preview shows colours and font at once. You see the layout after saving, under “View”.',
         'd_preview_link' => 'A link',
 
         's_password' => 'Change password',
