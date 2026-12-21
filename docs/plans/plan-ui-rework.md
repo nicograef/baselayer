@@ -750,15 +750,15 @@ Commit: `feat(themes)!`. Its body holds these lines.
 
 ### Acceptance criteria
 
-- [ ] Smoke `the gallery card draws a grid`: `/admin/design` has `<rect x="80" y="40" width="30" height="22"`.
-- [ ] `grep -c 'repeat(auto-fill, minmax(min(100%, 18rem), 1fr))' public/themes/gallery.css` prints 1.
-- [ ] `grep -cE '[ {;]columns:|text-transform|letter-spacing' public/themes/gallery.css` prints 0.
-- [ ] `grep -c -- '--page: 90rem' public/themes/gallery.css` prints 1.
-- [ ] Unit and smoke checks of phase 8 on palette, tones, hidden fields, motion and bytes pass for `gallery.css`.
-- [ ] `ls $SHOTS/gallery-home-375.png $SHOTS/gallery-home-1440.png $SHOTS/gallery-item-375.png $SHOTS/gallery-item-1440.png $SHOTS/gallery-page-1440.png` lists five files.
-- [ ] They show `/`, `/sommer-sonne-sorgen` and `/impressum` of the `gallery` demo site. `php -r 'echo getimagesize($argv[1])[0];' $SHOTS/gallery-home-375.png` prints 375.
-- [ ] No shot shows overlapping text or content cut off at the right edge.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] Smoke `the gallery card draws a grid`: `/admin/design` has `<rect x="80" y="40" width="30" height="22"`.
+- [x] `grep -c 'repeat(auto-fill, minmax(min(100%, 18rem), 1fr))' public/themes/gallery.css` prints 1.
+- [x] `grep -cE '[ {;]columns:|text-transform|letter-spacing' public/themes/gallery.css` prints 0.
+- [x] `grep -c -- '--page: 90rem' public/themes/gallery.css` prints 1.
+- [x] Unit and smoke checks of phase 8 on palette, tones, hidden fields, motion and bytes pass for `gallery.css`.
+- [x] `ls $SHOTS/gallery-home-375.png $SHOTS/gallery-home-1440.png $SHOTS/gallery-item-375.png $SHOTS/gallery-item-1440.png $SHOTS/gallery-page-1440.png` lists five files.
+- [x] They show `/`, `/sommer-sonne-sorgen` and `/impressum` of the `gallery` demo site. `php -r 'echo getimagesize($argv[1])[0];' $SHOTS/gallery-home-375.png` prints 375.
+- [x] No shot shows overlapping text or content cut off at the right edge.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 11: mono redrawn
 
