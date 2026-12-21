@@ -101,11 +101,16 @@ if [[ "$(find "$ROOT/public" -name '*.js')$(find "$ROOT/public/themes" -mindepth
 else
   fail "the repository ships the admin script only and no theme folder"
 fi
-if grep -Eqw "fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|import|innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe|createContextualFragment|DOMParser|srcdoc|location|open|action|formAction|eval|cssText" "$ROOT/public/assets/admin.js" \
+if grep -Eqw "fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|import|innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe|createContextualFragment|DOMParser|srcdoc|location|open|action|formAction|eval|cssText|beforeunload|localStorage|sessionStorage" "$ROOT/public/assets/admin.js" \
   || grep -Eq "document\.write|new (Function|Image|Audio)|setAttribute\(['\"](style|on|src|href)|(confirm|alert|prompt)\(" "$ROOT/public/assets/admin.js"; then
   fail "the admin script starts no request and writes no HTML"
 else
   ok "the admin script starts no request and writes no HTML"
+fi
+if [[ "$(grep -c 'customElements.define' "$ROOT/public/assets/admin.js")" == 4 ]]; then
+  ok "the admin script defines four elements"
+else
+  fail "the admin script defines four elements"
 fi
 if command -v node >/dev/null; then
   if node --check "$ROOT/public/assets/admin.js" 2>/dev/null; then ok "the admin script parses"; else fail "the admin script parses"; fi
@@ -149,6 +154,7 @@ header_is "the signed-out admin allows its script and blob: images only" "$ADMIN
 header "admin is not cached" 'Cache-Control: no-store'
 TOKEN="$(csrf)"
 status "setup without the code is refused" 422 "$(req POST /admin/setup -d "csrf=$TOKEN" -d 'code=AAAA-AAAA-AAAA' --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
+has "a refused setup names the error in its title" '<title>Fehler: Verwaltung – Baselayer</title>'
 CODE="$(grep -oE '[A-Z2-9]{4}(-[A-Z2-9]{4}){2}' "$DOCROOT/data/auth.php" || true)"
 status "setup with a short password is refused" 422 "$(req POST /admin/setup -d "csrf=$TOKEN" -d "code=$CODE" -d 'password=short' -d 'repeat=short')"
 status "setup without a CSRF token is refused" 403 "$(req POST /admin/setup -d "code=$CODE" --data-urlencode "password=$PASSWORD" --data-urlencode "repeat=$PASSWORD")"
@@ -243,9 +249,17 @@ php -r '
 printf '<?php echo "owned"; ?>' >"$WORK/shell.jpg"
 
 status "entry form opens" 200 "$(req GET /admin/entries/new)"
+has "a new entry starts as a page" 'value="page" checked'
 status "entry without a title is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=')"
+has "a refused entry names the error in its title" '<title>Error: Admin – Baselayer</title>'
+has "the notice links the title field" 'id="error"><a href="#title">'
+has "the title field is marked invalid" 'aria-invalid="true" aria-describedby="error"'
 status "a PHP file named .jpg is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
+has "the notice links the image field" '<a href="#image">'
+has "the image field is marked invalid" 'aria-invalid="true" aria-describedby="image-help error"'
 status "a javascript: link is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F 'link=javascript:alert(1)')"
+has "the notice links the link field" '<a href="#link">'
+has "the link field is marked invalid" 'aria-invalid="true" aria-describedby="link-help error"'
 status "entry with image saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work' -F 'summary=A <b>short</b> line.' -F $'text=# Heading\n\nBody with https://example.org/x.' -F 'link=example.org/story' -F 'label=Read <it>' -F 'info=GEO · June <2025>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
 req GET /admin >/dev/null
 has "the new entry is named in the notice" 'now comes first'
@@ -259,7 +273,7 @@ has "a refused edit keeps the tick that removes the image" 'name="removeImage" v
 status "a refused new entry answers 422" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=' -F 'alt=Typed new alt' -F 'slug=typed-slug')"
 has "a refused new entry keeps the typed alt text" 'value="Typed new alt"'
 has "a refused new entry keeps the typed address" 'value="typed-slug"'
-has "a refused new entry shows the typed address" '<details class="panel" open>'
+has "a refused new entry shows the typed address" '<details class="panel slug" open>'
 status "second entry saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=First Work')"
 status "page saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F 'title=Imprint' -F 'slug=impressum' -F 'footer=1' -F 'text=Responsible: Ada' -F 'info=Hidden')"
 req GET / >/dev/null
@@ -307,11 +321,13 @@ has "a start page save keeps the theme beside an image" '/themes/gallery.css'
 for path in /admin /admin/entries/new /admin/pages/new "/admin/edit/$ID" /admin/start /admin/design /admin/account; do
   status "$path opens" 200 "$(req GET "$path")"
   clean "$path"
+  lacks "$path has no counter element" 'char-count'
   header_is "$path allows the admin script and blob: images only" "$ADMIN_CSP"
 done
 status "a PHP file as start page image is refused" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F "image=@$WORK/shell.jpg;type=image/jpeg")"
 req GET /admin/start >/dev/null
-has "the refusal is reported" 'class="notice error"'
+has "the refusal is reported" 'class="notice error" role="alert"'
+lacks "a flashed error is an alert" 'role="status"'
 req GET / >/dev/null
 has "the refused upload keeps the old image" '<figure class="intro-image">'
 BEFORE="$(find "$DOCROOT/media" -name '*.webp' | wc -l | tr -d ' ')"
@@ -328,6 +344,7 @@ lacks "the typed alt text is shown once" 'Typed start alt'
 status "the language changes" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'lang=de')"
 req GET /admin/start >/dev/null
 has "the notice is in the new language" '<span>Startseite gespeichert.</span>'
+has "a saved start page is a status" 'class="notice" role="status"'
 has "its link is in the new language" '>Ansehen</a>'
 status "the language changes back" 303 "$(req POST /admin/start "${HOME_FORM[@]}")"
 req GET /admin/start >/dev/null
@@ -342,7 +359,9 @@ status "POST to the public site is refused" 405 "$(req POST /first-work)"
 req GET /admin >/dev/null
 ID="$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 2p | cut -d/ -f3 || true)"
 status "move up" 303 "$(req POST /admin/move -d "csrf=$TOKEN" -d "id=$ID" -d 'to=up')"
+header_is "a move returns to the moved row" "Location: $PREFIX/admin#up-$ID"
 req GET /admin >/dev/null
+has "the moved row carries the button the address names" "id=\"up-$ID\""
 if [[ "$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3)" == "$ID" ]]; then ok "moved entry leads"; else fail "moved entry leads"; fi
 status "wrong CSRF token is refused" 403 "$(req POST /admin/delete -d 'csrf=0000' -d "id=$ID")"
 status "cross-site POST is refused" 403 "$(req POST /admin/delete -H 'Sec-Fetch-Site: cross-site' -d "csrf=$TOKEN" -d "id=$ID")"
@@ -394,9 +413,13 @@ req GET /admin >/dev/null
 has "the notice of a link entry leads to the start page" "<a href=\"$PREFIX/\">"
 req GET "/admin/edit/$(grep -o 'admin/edit/[a-f0-9]*' "$BODY" | sed -n 1p | cut -d/ -f3)" >/dev/null
 lacks "a link choice drops the text" 'Secret body'
+req GET /admin/entries/new >/dev/null
+has "a new entry starts as a link" 'value="link" checked'
 status "a page choice saves" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F click=page -F 'title=Kept' -F 'text=Shown body' -F 'link=example.org/k')"
 status "a page choice has a page" 200 "$(req GET /kept)"
 has "a page choice keeps the text" 'Shown body'
+req GET /admin/entries/new >/dev/null
+has "a new entry starts as a page again" 'value="page" checked'
 status "a page ignores the link choice" 303 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=pages -F click=link -F 'title=About' -F 'text=About body')"
 req GET /about >/dev/null
 has "a page keeps its text" 'About body'
@@ -545,6 +568,7 @@ for _ in 1 2 3 4 5; do
   LAST="$(req POST /admin/login -d "csrf=$TOKEN" -d 'password=wrong wrong wrong')"
 done
 status "wrong password is refused" 401 "$LAST"
+has "a wrong password names the error in its title" '<title>Error: Admin – Baselayer</title>'
 status "sixth attempt is locked out, even with the right password" 429 "$(req POST /admin/login -d "csrf=$TOKEN" --data-urlencode "password=$PASSWORD")"
 rm -f "$DOCROOT/data/throttle.php"
 # Parallel guesses, each with its own session, must not share one failure count.
@@ -562,6 +586,7 @@ status "a parallel burst of guesses locks out too" 429 "$(req POST /admin/login 
 rm -f "$DOCROOT/data/throttle.php"
 status "login works once the lock is gone" 303 "$(req POST /admin/login -d "csrf=$TOKEN" --data-urlencode "password=$PASSWORD")"
 status "content list opens after login" 200 "$(req GET /admin)"
+lacks "a page that is not refused has no error in its title" '<title>Error'
 has "content list shows the remaining entry" 'First Work'
 
 # ── Password change ──

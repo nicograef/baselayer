@@ -1,4 +1,4 @@
-// Baselayer admin: five custom elements around forms that work without them.
+// Baselayer admin: four custom elements around forms that work without them.
 // The script starts no request and writes text through textContent only.
 
 class SortList extends HTMLElement {
@@ -70,20 +70,6 @@ class ImagePreview extends HTMLElement {
   }
 }
 
-class CharCount extends HTMLElement {
-  connectedCallback() {
-    const field = this.querySelector('[maxlength]');
-    const count = this.querySelector('.count');
-    if (!field || !count) return;
-    const update = () => {
-      count.textContent = count.dataset.template.replace('%s', field.value.length).replace('%s', field.maxLength);
-      count.hidden = false;
-    };
-    field.addEventListener('input', update);
-    update();
-  }
-}
-
 class EntryPreview extends HTMLElement {
   connectedCallback() {
     const form = this.closest('form');
@@ -147,6 +133,5 @@ class DesignPreview extends HTMLElement {
 
 customElements.define('sort-list', SortList);
 customElements.define('image-preview', ImagePreview);
-customElements.define('char-count', CharCount);
 customElements.define('entry-preview', EntryPreview);
 customElements.define('design-preview', DesignPreview);

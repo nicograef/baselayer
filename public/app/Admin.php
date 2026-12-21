@@ -80,7 +80,7 @@ final class Admin
         $route = ($post ? 'POST ' : 'GET ') . $path;
         match (true) {
             $route === 'GET ' => $this->render('content'),
-            $route === 'GET entries/new' => $this->form('entries', Store::item([])),
+            $route === 'GET entries/new' => $this->form('entries', Store::item([]), click: $this->firstClick()),
             $route === 'GET pages/new' => $this->form('pages', Store::item([])),
             $post === false && str_starts_with($path, 'edit/') => $this->edit(substr($path, 5)),
             $route === 'POST save' => $this->save(),
@@ -110,13 +110,14 @@ final class Admin
     {
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
+        $vars += ['failed' => in_array(http_response_code(), [401, 422, 429], true)];
         $vars += ['flash' => is_array($flash) ? $flash : null, 'csrf' => session_status() === PHP_SESSION_ACTIVE ? $this->app->auth->csrf() : ''];
         echo $this->app->view('admin/layout', $vars + ['content' => $this->app->view('admin/' . $template, $vars), 'name' => $template, 'signedIn' => $this->signedIn]);
     }
 
-    private function redirect(string $path = ''): never
+    private function redirect(string $path = '', string $fragment = ''): never
     {
-        header('Location: ' . $this->app->url(rtrim('admin/' . $path, '/')), true, 303);
+        header('Location: ' . $this->app->url(rtrim('admin/' . $path, '/')) . ($fragment !== '' ? '#' . $fragment : ''), true, 303);
         exit;
     }
 
@@ -177,6 +178,7 @@ final class Admin
     /**
      * @param 'entries'|'pages' $kind
      * @param Item $item
+     * @param string|null $error the key of the error; its field is marked and linked from the notice
      * @param 'link'|'page'|null $click the submitted choice; without one it follows from the stored text and link
      * @param string|null $alt the submitted image description; without one the stored
      */
@@ -184,7 +186,26 @@ final class Admin
     {
         $click ??= has_page($item, 'entries') ? 'page' : 'link';
         $alt ??= $item['image']['alt'] ?? '';
-        $this->render('edit', ['kind' => $kind, 'item' => $item, 'exists' => $exists, 'error' => $error, 'click' => $click, 'alt' => $alt, 'remove' => isset($_POST['removeImage'])]);
+        $invalid = match (true) {
+            $error === null => '',
+            $error === 'err_title' => 'title',
+            str_starts_with($error, 'err_link') => 'link',
+            str_starts_with($error, 'err_image') => 'image',
+            default => '',
+        };
+        $text = $error === null ? null : $this->app->t($error, (string) Images::limitMb());
+        $this->render('edit', ['kind' => $kind, 'item' => $item, 'exists' => $exists, 'error' => $text, 'invalid' => $invalid, 'click' => $click, 'alt' => $alt, 'remove' => isset($_POST['removeImage'])]);
+    }
+
+    /**
+     * A new entry starts with the choice of the entry that leads the list.
+     *
+     * @return 'link'|'page'
+     */
+    private function firstClick(): string
+    {
+        $first = $this->app->data['entries'][0] ?? null;
+        return $first !== null && !has_page($first, 'entries') ? 'link' : 'page';
     }
 
     private function edit(string $id): void
@@ -234,7 +255,7 @@ final class Admin
         if ($error !== null) {
             http_response_code(422);
             $item['link'] = $item['link'] !== '' ? $item['link'] : $link;
-            $this->form($kind, $item, $old !== null, $this->app->t($error, (string) Images::limitMb()), $click, $alt);
+            $this->form($kind, $item, $old !== null, $error, $click, $alt);
             return;
         }
         // An entry that opens a link has no page, so it keeps no text.
@@ -284,7 +305,8 @@ final class Admin
             }
             return $data;
         });
-        $this->redirect();
+        // The address ends at the pressed button, so the row is marked and the next press is one key away.
+        $this->redirect('', preg_match('/^[a-f0-9]{16}$/', $id) === 1 ? ($step === -1 ? 'up-' : 'down-') . $id : '');
     }
 
     /** Stores the order a drag left: every id of one kind, once. Anything else changes nothing. */

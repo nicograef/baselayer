@@ -11,6 +11,7 @@ defined('BASELAYER') || exit;
  * @var string $content
  * @var string $name
  * @var bool $signedIn
+ * @var bool $failed
  * @var string $csrf
  * @var array{key: string, arg: string, link: string, error: bool}|null $flash
  */
@@ -24,7 +25,7 @@ $current = $name === 'edit' ? 'content' : $name;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
-<title><?= e($app->t('admin')) ?> – Baselayer</title>
+<title><?= e(($failed ? $app->t('err_prefix') : '') . $app->t('admin')) ?> – Baselayer</title>
 <link rel="stylesheet" href="<?= e($app->asset('assets/admin.css')) ?>">
 <script type="module" src="<?= e($app->asset('assets/admin.js')) ?>"></script>
 </head>
@@ -46,7 +47,7 @@ $current = $name === 'edit' ? 'content' : $name;
 <?php endif; ?>
 <main<?= $signedIn ? (in_array($name, ['edit', 'design'], true) ? ' class="wide"' : '') : ' class="narrow"' ?>>
 <?php if ($flash !== null) : ?>
-  <p class="notice<?= $flash['error'] ? ' error' : '' ?>" role="status">
+  <p class="notice<?= $flash['error'] ? ' error' : '' ?>" role="<?= $flash['error'] ? 'alert' : 'status' ?>">
     <?= $flash['error'] ? '' : Admin::icon('check') ?>
     <span><?= e($app->t($flash['key'], $flash['arg'])) ?></span>
 <?php if ($flash['link'] !== '') : ?>

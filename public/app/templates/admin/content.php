@@ -56,8 +56,8 @@ foreach (['entries', 'pages'] as $kind) :
         <form class="move" method="post" action="<?= e($app->url('admin/move')) ?>">
           <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
           <input type="hidden" name="id" value="<?= e($item['id']) ?>">
-          <button class="quiet" name="to" value="up" aria-label="<?= e($app->t('up')) ?>" title="<?= e($app->t('up')) ?>"<?= $index === 0 ? ' disabled' : '' ?>><?= Admin::icon('up') ?></button>
-          <button class="quiet" name="to" value="down" aria-label="<?= e($app->t('down')) ?>" title="<?= e($app->t('down')) ?>"<?= $index === count($items) - 1 ? ' disabled' : '' ?>><?= Admin::icon('down') ?></button>
+          <button class="quiet" id="up-<?= e($item['id']) ?>" name="to" value="up" aria-label="<?= e($app->t('up')) ?>" title="<?= e($app->t('up')) ?>"<?= $index === 0 ? ' disabled' : '' ?>><?= Admin::icon('up') ?></button>
+          <button class="quiet" id="down-<?= e($item['id']) ?>" name="to" value="down" aria-label="<?= e($app->t('down')) ?>" title="<?= e($app->t('down')) ?>"<?= $index === count($items) - 1 ? ' disabled' : '' ?>><?= Admin::icon('down') ?></button>
         </form>
 <?php endif; ?>
       </li>

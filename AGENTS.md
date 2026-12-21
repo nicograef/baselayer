@@ -25,7 +25,7 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - No dependency: no Composer, no npm, no CDN, no vendored code. The two fonts in `assets/fonts/` are the only vendored files.
 - Baselayer ships one script, `assets/admin.js`, for the admin only. A theme folder may bring one script, `script.js`.
 - Every admin task works without the script; the script only improves a form that already works.
-- `admin.js` starts no request, builds no HTML from text and sets no `style` attribute: text through `textContent`, styles through `element.style` and classes.
+- `admin.js` starts no request, builds no HTML from text and sets no `style` attribute: text through `textContent`, styles through `element.style` and classes. It stores nothing and warns of nothing.
 - An admin template has no `style` attribute and no inline script.
 - The CSP names `script-src 'self'` in the admin, and on public pages only for a theme with `script.js`.
 - The CSP allows `blob:` images in the admin only, for the upload preview.

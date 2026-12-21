@@ -46,12 +46,11 @@ $site = $app->data['site'];
 <?php if ($site['image'] !== null) : ?>
     <label class="check"><input type="checkbox" name="removeImage" value="1"> <?= e($app->t('f_image_remove')) ?></label>
 <?php endif; ?>
-    <char-count class="field">
+    <div class="field">
       <label for="alt"><?= e($app->t('f_alt')) ?></label>
-      <small class="count" hidden data-template="<?= e($app->t('count')) ?>"></small>
       <input id="alt" name="alt" maxlength="300" value="<?= e($alt) ?>" aria-describedby="alt-help">
       <p class="help" id="alt-help"><?= e($app->t('s_alt_help')) ?></p>
-    </char-count>
+    </div>
   </fieldset>
 
   <div class="field">
