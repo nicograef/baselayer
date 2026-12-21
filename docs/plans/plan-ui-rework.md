@@ -402,15 +402,15 @@ Commit: `feat(text)!`. Its body holds this line.
 
 ### Acceptance criteria
 
-- [ ] Unit `render_text builds a list`: `"- one\n- two [x](https://example.org)"` gives `"<ul>\n<li>one</li>\n<li>two <a href=\"https://example.org\">x</a></li>\n</ul>\n"`.
-- [ ] Unit `render_text keeps a mixed block a paragraph`: `"- one\ntwo"` gives `"<p>- one<br>\ntwo</p>\n"`.
-- [ ] Unit `render_text builds a sub-heading`: `"## Sub\n\n### Deep"` gives `"<h3>Sub</h3>\n<h3>Deep</h3>\n"`; the two existing cases still pass.
-- [ ] Unit `normalize keeps a footer of several lines` and `normalize cuts a footer to 600 characters`.
-- [ ] Smoke `a text renders a sub-heading and a list`: an entry page has `<h3>Sub</h3>` and `<li>one</li>`.
-- [ ] Smoke `a footer of two paragraphs prints two`: `/` has `<div class="site-footer-text">` and `<p>Second line</p>`.
-- [ ] Smoke `footer text links its address` still passes on the stored one-line footer.
-- [ ] Smoke `the footer field takes several lines`: the start form has `<textarea id="footer" name="footer" rows="3" maxlength="600"`.
-- [ ] `grep -c 'intro and footer are rendered' AGENTS.md` prints 1.
+- [x] Unit `render_text builds a list`: `"- one\n- two [x](https://example.org)"` gives `"<ul>\n<li>one</li>\n<li>two <a href=\"https://example.org\">x</a></li>\n</ul>\n"`.
+- [x] Unit `render_text keeps a mixed block a paragraph`: `"- one\ntwo"` gives `"<p>- one<br>\ntwo</p>\n"`.
+- [x] Unit `render_text builds a sub-heading`: `"## Sub\n\n### Deep"` gives `"<h3>Sub</h3>\n<h3>Deep</h3>\n"`; the two existing cases still pass.
+- [x] Unit `normalize keeps a footer of several lines` and `normalize cuts a footer to 600 characters`.
+- [x] Smoke `a text renders a sub-heading and a list`: an entry page has `<h3>Sub</h3>` and `<li>one</li>`.
+- [x] Smoke `a footer of two paragraphs prints two`: `/` has `<div class="site-footer-text">` and `<p>Second line</p>`.
+- [x] Smoke `footer text links its address` still passes on the stored one-line footer.
+- [x] Smoke `the footer field takes several lines`: the start form has `<textarea id="footer" name="footer" rows="3" maxlength="600"`.
+- [x] `grep -c 'intro and footer are rendered' AGENTS.md` prints 1.
 - [ ] `grep -c 'item-text h3' public/themes/paper.css public/themes/gallery.css public/themes/mono.css` prints 1 for each file.
 - [ ] `make check HANDBOOK=/home/user/handbook` passes.
 

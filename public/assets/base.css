@@ -23,7 +23,7 @@ a { color: inherit; }
 .pager span { display: block; }
 .pager [rel=next] { margin-left: auto; text-align: right; }
 .site-brand, .site-footer-text { min-width: 0; }
-.site-footer p a { text-decoration: underline; }
+.site-footer :is(p, li) a { text-decoration: underline; }
 .skip { position: absolute; left: -999rem; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 1; padding: .5rem 1rem; background: Canvas; color: CanvasText; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
