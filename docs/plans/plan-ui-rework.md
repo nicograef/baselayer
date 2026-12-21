@@ -475,17 +475,17 @@ Docs:
 
 ### Acceptance criteria
 
-- [ ] Smoke `a fresh site has the letter P as its icon`: `/favicon.svg` is 200, `Content-Type` has `image/svg+xml`, the body has `>P</text>`.
-- [ ] Smoke `the icon shows the title's first letter`: with the title `Ada <Lovelace>`, the body has `>A</text>`.
-- [ ] Smoke `the icon is linked`: `/` and `/admin` have `<link rel="icon" type="image/svg+xml" href="$PREFIX/favicon.svg?v=`.
-- [ ] Smoke `the linked icon is kept for long` has `immutable`; `another version of the icon is not kept` has `no-cache`.
-- [ ] Smoke `a chosen shipped font is preloaded`: with `font=inter`, `/` has one `rel="preload"` naming `/assets/fonts/inter-latin.woff2"`.
-- [ ] Smoke `a device font is not preloaded`: with `font=serif`, `/` lacks `rel="preload"`.
-- [ ] Smoke `an own layout prints the shared head`: the fixture page has `rel="icon"`, `/themes/fixture.css` and the theme script.
-- [ ] Smoke `an own layout opts out of the base styles`: with `font=inter` it lacks `assets/base.css`, `assets/custom.css`, `rel="preload"` and `name="color-scheme"`.
-- [ ] Smoke `a theme folder never replaces the head`: the fixture page lacks the marker of `themes/fixture/head.php`.
-- [ ] Smoke: every earlier check on title, description, stylesheet and script lines of public pages still passes.
-- [ ] `make check HANDBOOK=/home/user/handbook` passes.
+- [x] Smoke `a fresh site has the letter P as its icon`: `/favicon.svg` is 200, `Content-Type` has `image/svg+xml`, the body has `>P</text>`.
+- [x] Smoke `the icon shows the title's first letter`: with the title `Ada <Lovelace>`, the body has `>A</text>`.
+- [x] Smoke `the icon is linked`: `/` and `/admin` have `<link rel="icon" type="image/svg+xml" href="$PREFIX/favicon.svg?v=`.
+- [x] Smoke `the linked icon is kept for long` has `immutable`; `another version of the icon is not kept` has `no-cache`.
+- [x] Smoke `a chosen shipped font is preloaded`: with `font=inter`, `/` has one `rel="preload"` naming `/assets/fonts/inter-latin.woff2"`.
+- [x] Smoke `a device font is not preloaded`: with `font=serif`, `/` lacks `rel="preload"`.
+- [x] Smoke `an own layout prints the shared head`: the fixture page has `rel="icon"`, `/themes/fixture.css` and the theme script.
+- [x] Smoke `an own layout opts out of the base styles`: with `font=inter` it lacks `assets/base.css`, `assets/custom.css`, `rel="preload"` and `name="color-scheme"`.
+- [x] Smoke `a theme folder never replaces the head`: the fixture page lacks the marker of `themes/fixture/head.php`.
+- [x] Smoke: every earlier check on title, description, stylesheet and script lines of public pages still passes.
+- [x] `make check HANDBOOK=/home/user/handbook` passes.
 
 ## Phase 7: Icon upload with the PNG whitelist
 
