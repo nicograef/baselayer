@@ -30,6 +30,8 @@ $same('safe_url refuses javascript', safe_url('javascript:alert(1)'), '');
 $same('safe_url refuses data', safe_url('data:text/html,<script>'), '');
 $same('safe_url refuses protocol-relative', safe_url('//evil.example'), '');
 $same('safe_url refuses quotes', safe_url('https://example.org/" onclick="x'), '');
+$same('link_host prints a host in lower case', link_host('https://WWW.Example.ORG/Path'), 'example.org');
+$same('link_host keeps a mail address as typed', link_host('mailto:Ada@Example.org'), 'Ada@Example.org');
 
 $same('inline escapes HTML', inline('<script>alert(1)</script> & co'), '&lt;script&gt;alert(1)&lt;/script&gt; &amp; co');
 $same(

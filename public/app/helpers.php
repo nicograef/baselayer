@@ -103,14 +103,14 @@ function has_page(array $item, string $kind): bool
     return $kind === 'pages' || $item['text'] !== '' || $item['link'] === '';
 }
 
-/** Host of a link without "www.", shown as the link's label. */
+/** Host of a link in lower case and without "www.", shown as the link's label. */
 function link_host(string $url): string
 {
     if (preg_match('~^mailto:(.+)$~i', $url, $m) === 1 || preg_match('~^tel:(.+)$~i', $url, $m) === 1) {
         return $m[1];
     }
     $host = parse_url($url, PHP_URL_HOST);
-    return is_string($host) ? (string) preg_replace('/^www\./', '', $host) : $url;
+    return is_string($host) ? (string) preg_replace('/^www\./', '', mb_strtolower($host)) : $url;
 }
 
 /** Escapes one line and turns [label](url), bare URLs and e-mail addresses into links. */
