@@ -19,6 +19,8 @@ final class Images
     private const MAX_BYTES = 30 * 1024 * 1024;
     private const MAX_PIXELS = 50_000_000;
     private const QUALITY = 82;
+    /** WebP holds no longer side; imagewebp() returns true for one and writes an empty file. */
+    private const MAX_SIDE = 16383;
 
     public function __construct(private readonly string $dir)
     {
@@ -54,11 +56,16 @@ final class Images
         if ($width <= max(self::WIDTHS)) {
             $targets[] = $width;
         }
+        if ($height * min($width, max(self::WIDTHS)) / $width > self::MAX_SIDE) {
+            return 'err_image_tall';
+        }
+        // On a source 1 or 2 pixels high, IMG_BICUBIC crashes PHP.
+        $mode = $height < 3 ? IMG_BILINEAR_FIXED : IMG_BICUBIC;
         foreach ($targets as $target) {
-            $scaled = $target === $width ? $source : imagescale($source, $target, -1, IMG_BICUBIC);
+            $scaled = $target === $width ? $source : imagescale($source, $target, max(1, (int) round($height * $target / $width)), $mode);
             $path = $this->path($id, $target);
             $ok = $scaled !== false && imagealphablending($scaled, false) && imagesavealpha($scaled, true)
-                && imagewebp($scaled, $path . '.tmp', self::QUALITY) && rename($path . '.tmp', $path);
+                && imagewebp($scaled, $path . '.tmp', self::QUALITY) && filesize($path . '.tmp') > 0 && rename($path . '.tmp', $path);
             if (!$ok) {
                 @unlink($path . '.tmp');
                 $this->delete(['id' => $id, 'widths' => $targets]);

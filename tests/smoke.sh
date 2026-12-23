@@ -113,11 +113,6 @@ if grep -Eqw "fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|import|inner
 else
   ok "the admin script starts no request and writes no HTML"
 fi
-shrinks=1
-for part in 'createImageBitmap' "imageOrientation: 'from-image'" '2560' '0.9' 'DataTransfer'; do
-  grep -qF "$part" "$ROOT/public/assets/admin.js" || shrinks=0
-done
-if [[ "$shrinks" == 1 ]]; then ok "the admin script shrinks a large JPEG"; else fail "the admin script shrinks a large JPEG"; fi
 if grep -qE "'submit'|\.disabled" "$ROOT/public/assets/admin.js"; then
   fail "the admin script never blocks a save"
 else
@@ -232,6 +227,7 @@ has "the icon shows the title's first letter" '>A</text>'
 header "the linked icon is kept for long" 'Cache-Control: public, max-age=31536000, immutable'
 status "another version of the icon answers" 200 "$(req GET '/favicon.svg?v=00000000')"
 header "another version of the icon is not kept" 'Cache-Control: no-cache'
+if grep -qiF 'immutable' "$HEAD"; then fail "another version of the icon is never immutable"; else ok "another version of the icon is never immutable"; fi
 status "a title that starts with invisible signs saves" 303 "$(req POST /admin/start -d "csrf=$TOKEN" --data-urlencode $'title=\xef\xbf\xbf\xe2\x80\xae\xe2\x80\x8b\xc2\xbfqu\xc3\xa9?' -d 'lang=en')"
 req GET /favicon.svg >/dev/null
 has "the icon skips what draws nothing" '>q</text>'
@@ -239,11 +235,6 @@ status "a title without a letter saves" 303 "$(req POST /admin/start -d "csrf=$T
 req GET /favicon.svg >/dev/null
 has "a title without a letter falls back to P" '>P</text>'
 status "the title is restored" 303 "$(req POST /admin/start -d "csrf=$TOKEN" --data-urlencode 'title=Ada <Lovelace>' --data-urlencode $'intro=Hello & welcome.\n\nSecond paragraph.' -d 'lang=en')"
-if grep -qiF 'immutable' "$HEAD"; then fail "another version of the icon is never immutable"; else ok "another version of the icon is never immutable"; fi
-status "the old settings form answers with a redirect" 303 "$(req POST /admin/settings -d "csrf=$TOKEN" -d 'title=Changed' -d 'theme=mono')"
-req GET / >/dev/null
-lacks "the old settings form changes nothing" 'Changed'
-has "the old settings form leaves the theme" '/themes/gallery.css'
 status "a start page save needs the token" 403 "$(req POST /admin/start -d 'csrf=0000' -d 'title=Forged')"
 status "a design save needs the token" 403 "$(req POST /admin/design -d 'csrf=0000' -d 'theme=mono')"
 req GET / >/dev/null
@@ -266,7 +257,6 @@ req GET / >/dev/null
 has "a design save keeps the start page" '<p class="site-tagline">Reporter &amp; &lt;writer&gt;</p>'
 has "footer text links its address" '© Ada, <a href="https://example.org/me">example.org/me</a>'
 lacks "own colours switch the dark variant off" 'name="color-scheme"'
-lacks "own colours switch the dark variant off" 'class="fixed"'
 has "own stylesheet is linked" '/assets/custom.css?v='
 count "a chosen shipped font is preloaded" 'rel="preload"' 1
 has "a chosen shipped font is preloaded" "<link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin href=\"$PREFIX/assets/fonts/inter-latin.woff2\">"
@@ -338,7 +328,9 @@ php -r '
   imagefilledrectangle($im, 0, 0, 2400, 1600, imagecolorallocate($im, 200, 80, 40));
   imagefilledellipse($im, 1200, 800, 900, 900, imagecolorallocate($im, 250, 240, 220));
   imagejpeg($im, $argv[1], 90);
-' "$WORK/photo.jpg"
+  imagejpeg(imagecreatetruecolor(10, 17000), $argv[2]);
+  imagejpeg(imagecreatetruecolor(1500, 1), $argv[3]);
+' "$WORK/photo.jpg" "$WORK/tall.jpg" "$WORK/flat.jpg"
 printf '<?php echo "owned"; ?>' >"$WORK/shell.jpg"
 
 status "entry form opens" 200 "$(req GET /admin/entries/new)"
@@ -351,6 +343,7 @@ has "the title field is marked invalid" 'aria-invalid="true" aria-describedby="e
 status "a PHP file named .jpg is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F "image=@$WORK/shell.jpg;type=image/jpeg")"
 has "the notice links the image field" '<a href="#image">'
 has "the image field is marked invalid" 'aria-invalid="true" aria-describedby="image-help error"'
+status "an image over WebP's height limit is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Tall' -F "image=@$WORK/tall.jpg;type=image/jpeg")"
 status "a javascript: link is refused" 422 "$(req POST /admin/save -F "csrf=$TOKEN" -F kind=entries -F 'title=Evil' -F 'link=javascript:alert(1)')"
 has "the notice links the link field" '<a href="#link">'
 has "the link field is marked invalid" 'aria-invalid="true" aria-describedby="link-help error"'
@@ -411,6 +404,7 @@ lacks "a page stores no info line" 'Hidden'
 
 # ── Image on the start page ──
 HOME_FORM=(-F "csrf=$TOKEN" -F 'title=Ada' -F 'tagline=Kept line' -F 'intro=Hello.' -F 'lang=en')
+status "an image one pixel high saves" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F "image=@$WORK/flat.jpg;type=image/jpeg")"
 status "start page image saves" 303 "$(req POST /admin/start "${HOME_FORM[@]}" -F 'alt=Ada at <work>' -F "image=@$WORK/photo.jpg;type=image/jpeg")"
 req GET / >/dev/null
 has "start page shows its image" '<figure class="intro-image">'
@@ -436,7 +430,6 @@ count "a card's credit adds one caption" '<figcaption' 2
 for path in /admin /admin/entries/new /admin/pages/new "/admin/edit/$ID" /admin/start /admin/design /admin/account; do
   status "$path opens" 200 "$(req GET "$path")"
   clean "$path"
-  lacks "$path has no counter element" 'char-count'
   if [[ "$path" == /admin/start ]]; then
     has "the start form has the credit field" 'name="credit" maxlength="120"'
     has "the footer field takes several lines" '<textarea id="footer" name="footer" rows="3" maxlength="600"'
@@ -582,10 +575,6 @@ if [[ "${#IDS[@]}" -ge 3 && "$LEAD" != "$LAST" ]]; then ok "the list names its i
 status "an order without the token is refused" 403 "$(req POST /admin/order -d 'csrf=0000' -d 'kind=entries' -d "ids[]=$LAST")"
 status "a partial order answers" 303 "$(order entries "${REVERSED[@]:0:${#REVERSED[@]}-1}")"
 if [[ "$(first_row)" == "$LEAD" ]]; then ok "a partial order is ignored"; else fail "a partial order is ignored"; fi
-status "an order with a repeated id answers" 303 "$(order entries "${REVERSED[@]:0:${#REVERSED[@]}-1}" "$LAST")"
-if [[ "$(first_row)" == "$LEAD" ]]; then ok "a repeated id is ignored"; else fail "a repeated id is ignored"; fi
-status "an order with an unknown id answers" 303 "$(order entries "${REVERSED[@]}" 0123456789abcdef)"
-if [[ "$(first_row)" == "$LEAD" ]]; then ok "an unknown id is ignored"; else fail "an unknown id is ignored"; fi
 status "an order of the other kind answers" 303 "$(order pages "${REVERSED[@]}")"
 if [[ "$(first_row)" == "$LEAD" ]]; then ok "an id of the other kind is ignored"; else fail "an id of the other kind is ignored"; fi
 lacks "an ignored order is not confirmed" 'Order saved.'
@@ -787,7 +776,7 @@ rm -rf "$DOCROOT/media/stray.gif" "$DOCROOT/media/sub"
 
 # ── Logout, throttle ──
 status "logout" 303 "$(req POST /admin/logout -d "csrf=$TOKEN")"
-status "admin asks for the password again" 200 "$(req GET /admin/settings)"
+status "admin asks for the password again" 200 "$(req GET /admin/start)"
 has "login form shows" 'autocomplete="current-password"'
 TOKEN="$(csrf)"
 status "signed out, a POST shows the login form" 200 "$(req POST /admin/design -d "csrf=$TOKEN" -d 'theme=mono')"

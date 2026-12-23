@@ -210,7 +210,7 @@ final class Store
     }
 
     /**
-     * A free slug for the item: the wanted one, or the title's, with -2, -3, … appended while taken.
+     * A free slug for the item: the wanted one, or the title's, with -2, -3, … appended while taken, 80 characters at most.
      *
      * @param Data $data
      */
@@ -225,7 +225,7 @@ final class Store
         }
         $slug = $base;
         for ($n = 2; in_array($slug, $taken, true); $n++) {
-            $slug = $base . '-' . $n;
+            $slug = rtrim(substr($base, 0, 80 - strlen('-' . $n)), '-') . '-' . $n;
         }
         return $slug;
     }

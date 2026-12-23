@@ -125,7 +125,6 @@ $none = ['font' => '', 'bg' => '', 'fg' => '', 'accent' => ''];
 $same('custom_css is empty without a choice', custom_css($none), '');
 $same('custom_css sets a system font', custom_css(['font' => 'mono'] + $none), ':root { --text: ' . FONTS['mono']['stack'] . "; }\n");
 $same('custom_css loads no font file', custom_css(['font' => 'inter'] + $none), ":root { --text: Inter, system-ui, sans-serif; }\n");
-$same('custom_css loads no font file', str_contains(custom_css(['font' => 'source-serif'] + $none), '@font-face'), false);
 $same(
     'custom_css sets the three colours and the scheme',
     custom_css(['bg' => '#ffffff', 'fg' => '#000000', 'accent' => '#ff0000'] + $none),
@@ -138,12 +137,16 @@ $subsets = [
     'latin' => 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
     'latin-ext' => 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF',
 ];
+foreach (FONTS as $font) {
+    foreach ($font['file'] !== '' ? array_keys($subsets) : [] as $subset) {
+        $same('font file ' . $font['file'] . '-' . $subset . ' ships', is_file(__DIR__ . '/../public/assets/fonts/' . $font['file'] . '-' . $subset . '.woff2'), true);
+    }
+}
 $sheets = ['admin.css' => ['admin.css loads ', 'admin.css has the range of '], 'base.css' => ['base.css loads ', 'base.css has the range of ']];
 foreach ($sheets as $name => [$loads, $hasRange]) {
     $css = (string) file_get_contents(__DIR__ . '/../public/assets/' . $name);
     foreach (FONTS as $font) {
         foreach ($font['file'] !== '' ? array_keys($subsets) : [] as $subset) {
-            $same('font file ' . $font['file'] . '-' . $subset . ' ships', is_file(__DIR__ . '/../public/assets/fonts/' . $font['file'] . '-' . $subset . '.woff2'), true);
             $same($loads . $font['file'] . '-' . $subset, str_contains($css, 'url("fonts/' . $font['file'] . '-' . $subset . '.woff2") format("woff2")'), true);
         }
     }
@@ -154,7 +157,7 @@ foreach ($sheets as $name => [$loads, $hasRange]) {
 foreach (['paper', 'gallery', 'mono'] as $theme) {
     $css = (string) file_get_contents(__DIR__ . '/../public/themes/' . $theme . '.css');
     $same($theme . ' declares its palette twice', [preg_match_all('/--bg:\s*#[0-9a-f]{6}/', $css), preg_match_all('~/\* text [\d.]+:1, muted [\d.]+:1, accent [\d.]+:1 \*/~', $css)], [2, 2]);
-    $same($theme . ' leaves the tones to base.css', preg_match('/\.fixed|--(muted|line|card):/', $css), 0);
+    $same($theme . ' leaves the tones to base.css', preg_match('/--(muted|line|card):/', $css), 0);
     $same($theme . ' hides nothing', preg_match('/display:\s*none|visibility:\s*hidden/', $css), 0);
 }
 
@@ -162,6 +165,10 @@ $taken = Store::normalize(['entries' => [['id' => str_repeat('a', 16), 'slug' =>
 $same('freeSlug numbers a taken slug', Store::freeSlug($taken, '', 'Hello', str_repeat('b', 16)), 'hello-2');
 $same('freeSlug keeps an item its own slug', Store::freeSlug($taken, 'hello', 'x', str_repeat('a', 16)), 'hello');
 $same('freeSlug avoids reserved words', Store::freeSlug($taken, 'admin', 'x', ''), 'admin-2');
+$long = str_repeat('a', 77) . '-bc';
+$numbered = Store::freeSlug(Store::normalize(['entries' => [['slug' => $long]]]), $long, 'x', '');
+$same('freeSlug numbers a slug of 80 characters within 80', $numbered, str_repeat('a', 77) . '-2');
+$same('a numbered slug is read back as stored', Store::item(['slug' => $numbered])['slug'], $numbered);
 
 $ids = [str_repeat('a', 16), str_repeat('b', 16), str_repeat('c', 16)];
 $list = Store::normalize(['entries' => array_map(static fn (string $id): array => ['id' => $id, 'title' => $id], $ids)])['entries'];
