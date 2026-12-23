@@ -73,11 +73,16 @@ dist:          ## Build dist/baselayer-<version>.zip: the folder a user uploads
 
 # --git-path resolves core.hooksPath and a linked worktree's shared hooks dir. Run it from the
 # main checkout: the link is absolute, and a removed worktree would leave it dangling.
+# A dangling link of ours, say into a removed worktree, is re-linked.
 hooks:         ## Install the pre-push hook; refuses to replace a foreign one
 	@hook="$$(git rev-parse --path-format=absolute --git-path hooks)/pre-push"; \
 	src="$$(git rev-parse --show-toplevel)/scripts/pre-push.sh"; \
 	case "$$(readlink "$$hook")" in \
-	  */scripts/pre-push.sh) echo "hooks: $$hook already links to $$(readlink "$$hook")" ;; \
+	  */scripts/pre-push.sh) if [ -e "$$hook" ]; then \
+	       echo "hooks: $$hook already links to $$(readlink "$$hook")"; \
+	     else \
+	       ln -sfn "$$src" "$$hook" && echo "hooks: $$hook dangled; now -> $$src"; \
+	     fi ;; \
 	  *) if [ -e "$$hook" ] || [ -L "$$hook" ]; then \
 	       echo "hooks: $$hook is not ours; move it aside first" >&2; exit 1; \
 	     fi; \

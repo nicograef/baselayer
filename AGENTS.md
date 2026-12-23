@@ -62,4 +62,4 @@ Fewer features is the product: a change that adds an option needs a reason a por
 - `make check` is the gate: lint, PHPStan level max, unit tests and the smoke test. Locally with a handbook clone it adds the docs scan.
 - `make apache` needs root and Apache with mod_php. Run it after any change to `.htaccess` or routing.
 - A security rule gets a check in `tests/smoke.sh`: the request that must fail, and its status.
-- Bump `VERSION` in `public/app/bootstrap.php` and tag `v<version>`; the release workflow builds the zip. 0.1.0 is tagged after the pilot sites run, not before.
+- Bump `VERSION` in `public/app/bootstrap.php` and tag `v<version>`; the release workflow builds the zip.

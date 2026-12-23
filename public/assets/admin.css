@@ -44,7 +44,7 @@ textarea[rows="8"] { min-height: 13.5rem; }
 textarea[rows="16"] { min-height: 25.5rem; }
 input[type=radio], input[type=checkbox] { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); }
 .icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-sort-list, image-preview, entry-preview { display: block; }
+sort-list { display: block; }
 
 /* Header */
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; min-height: 4rem; padding: 0 2rem; background: var(--card); border-bottom: 1px solid var(--line); }
@@ -243,12 +243,11 @@ main.narrow button { margin-top: 1.5rem; }
   .rows li { gap: .75rem; padding: .625rem .25rem .625rem .75rem; }
   .thumb { width: 3.5rem; height: 2.625rem; }
   .name strong { font-size: .9375rem; }
-  .name small { font-size: .875rem; }
   .choices, .choices.themes, .palette, .pair { grid-template-columns: minmax(0, 1fr); }
   .choices.fonts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .themes .choice { display: grid; grid-template-columns: 6rem 1fr; gap: .125rem .875rem; padding: .625rem; }
   .themes .swatch { grid-row: 1 / span 2; }
-  .themes .choice > small { margin: 0; padding-left: 1.75rem; }
+  .themes .choice > small { margin: 0; }
   /* One row at 390px; where the bar still wraps, a focused field stops above both rows. */
   html { scroll-padding-bottom: 9rem; }
   .actions { gap: .25rem; }
