@@ -11,8 +11,8 @@ dev:           ## Serve public/ on http://localhost:8080 (writes public/data and
 
 # ── Quality gate (CI runs `make check`) ──
 
-PHPSTAN_VERSION := 2.1.17
-PHPSTAN_SHA256 := 767edc1d6a596308c9bdd1fa7e42bf27c88ce3772b8e527cba87dc1c19bd1c3b
+PHPSTAN_VERSION := 2.4.1
+PHPSTAN_SHA256 := cffaef13a39181cf196706da6540a9a987430306716044860cb04677d5406690
 PHPSTAN := tmp/phpstan-$(PHPSTAN_VERSION).phar
 ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
@@ -40,9 +40,11 @@ smoke:         ## End-to-end test over HTTP on PHP's built-in server
 apache:        ## The same test on a real Apache, in the web root and a subfolder (root, apache2, mod_php)
 	bash tests/apache.sh
 
-# The stamp lets scripts/pre-push.sh skip the gate for a commit that passed it on a clean tree.
+# A green run on a clean tree stamps the HEAD it started on; scripts/pre-push.sh then skips the gate for that commit.
+CLEAN_HEAD = [ -n "$$(git status --porcelain 2>&1)" ] || git rev-parse HEAD
+START_HEAD := $(shell $(CLEAN_HEAD))
 check: lint stan unit smoke check-docs  ## The full gate: lint, PHPStan, unit, smoke, docs
-	@if [ -z "$$(git status --porcelain 2>&1)" ]; then git rev-parse HEAD > "$$(git rev-parse --git-path check-stamp)"; fi
+	@[ -z "$(START_HEAD)" ] || [ "$(START_HEAD)" != "$$($(CLEAN_HEAD))" ] || echo "$(START_HEAD)" > "$$(git rev-parse --git-path check-stamp)"
 
 check-ci:      ## actionlint over .github/workflows (needs Docker)
 	docker run --rm --network none --user "$$(id -u):$$(id -g)" -v "$(CURDIR):/repo:ro" -w /repo $(ACTIONLINT_IMAGE) -color
