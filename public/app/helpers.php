@@ -110,7 +110,7 @@ function link_host(string $url): string
         return $m[1];
     }
     $host = parse_url($url, PHP_URL_HOST);
-    return is_string($host) ? (string) preg_replace('/^www\./', '', mb_strtolower($host)) : $url;
+    return is_string($host) ? (string) preg_replace('/^www\./', '', strtolower($host)) : $url;
 }
 
 /** Escapes one line and turns [label](url), bare URLs and e-mail addresses into links. */
